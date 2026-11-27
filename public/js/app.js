@@ -2495,7 +2495,10 @@ function launchWorkspace() {
   state.roomId = room;
   state.userName = name;
 
-  history.replaceState(null, '', '?room=' + encodeURIComponent(room));
+  if (!history.state || history.state.screen !== 'workspace') {
+    history.replaceState({ screen: 'signin' }, '', location.pathname + location.search);
+  }
+  history.pushState({ screen: 'workspace', room }, '', '?room=' + encodeURIComponent(room));
 
   if (introScreen) introScreen.classList.add('hidden');
   joinScreen.classList.add('hidden');
@@ -2510,6 +2513,42 @@ function launchWorkspace() {
     connect(room, name);
   });
 }
+
+function leaveWorkspaceToSignIn() {
+  try {
+    if (state.isCallActive && typeof leaveActiveCall === 'function') {
+      leaveActiveCall('Left Room');
+    }
+  } catch (e) {}
+
+  try {
+    if (state.voiceConnections) {
+      for (const uid of [...state.voiceConnections.keys()]) {
+        closePeerConnection(uid);
+      }
+    }
+  } catch (e) {}
+
+  if (state.ws) {
+    try {
+      state.ws.onclose = null;
+      state.ws.onerror = null;
+      state.ws.close();
+    } catch (e) {}
+    state.ws = null;
+  }
+
+  setMoreMenuOpen(false);
+  setSharePopoverOpen(false);
+  showSignIn();
+}
+
+window.addEventListener('popstate', () => {
+  if (boardScreen && !boardScreen.classList.contains('hidden')) {
+    leaveWorkspaceToSignIn();
+    history.replaceState({ screen: 'signin' }, '', location.pathname + location.search);
+  }
+});
 
 // Aliases for compatibility
 function returnToSignIn() {
