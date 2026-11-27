@@ -3088,19 +3088,26 @@ kbd {
 
   /* ── A. Header & Mode Switcher ── */
   #top-nav {
-    height: auto;
-    min-height: var(--nav-height);
-    max-height: 92px;
-    padding: 6px 0.65rem;
-    padding-top: calc(6px + env(safe-area-inset-top, 0px));
-    gap: 0.4rem;
-    flex-wrap: wrap;
-    overflow-y: auto;
-    overflow-x: hidden;
+    height: var(--nav-height);
+    padding: 0 0.65rem;
+    padding-top: env(safe-area-inset-top, 0px);
+    gap: 0.5rem;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin;
+    scrollbar-width: none;
     background: rgba(8, 8, 8, 0.96);
     border-bottom: 1px solid var(--border);
+  }
+
+  #top-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  #top-nav > * {
+    flex-shrink: 0;
   }
 
   .nav-left {
