@@ -417,6 +417,16 @@
 
       <!-- Right Meta Bar -->
       <div class="nav-meta">
+        <!-- Room ID & One-Click Invite Badge -->
+        <button type="button" id="nav-room-badge" class="meta-pill room-badge-pill" title="Click to copy room invite link">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+          </svg>
+          <span id="nav-room-label">Room: —</span>
+          <span id="copy-hint" class="copy-hint" role="status" aria-live="polite">✓ Copied!</span>
+        </button>
+
         <!-- Voice Chat Pill Button -->
         <button id="nav-voice-btn" class="meta-pill voice-pill unmuted" title="Click to mute / unmute microphone">
           <span class="voice-icon" id="voice-icon">🎙️</span>
@@ -458,16 +468,6 @@
                 <path d="M20 20H7L3 16l13-13 7 7-3 10z"/>
               </svg>
             </button>
-            <button class="tool-btn" data-tool="sketch3d" id="btn-sketch3d" title="Convert Sketch to 3D">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
-              </svg>
-            </button>
-            <button class="tool-btn" data-tool="mathgraph" id="btn-mathgraph" title="Graph Handwritten Math">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-              </svg>
-            </button>
           </div>
 
           <div class="toolbar-section">
@@ -487,8 +487,79 @@
             <button class="action-btn" id="undo-btn" title="Undo (Ctrl+Z)">↩</button>
             <button class="action-btn" id="redo-btn" title="Redo (Ctrl+Y)">↪</button>
             <button class="action-btn danger" id="clear-btn" title="Clear all">✕</button>
+            <button type="button" class="action-btn toolbar-share-btn" id="toolbar-share-btn" title="Share Room" aria-label="Share Room" aria-expanded="false" aria-controls="toolbar-share-popover">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="18" cy="5" r="3"></circle>
+                <circle cx="6" cy="12" r="3"></circle>
+                <circle cx="18" cy="19" r="3"></circle>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+              </svg>
+            </button>
+          </div>
+
+          <div class="toolbar-section toolbar-more-section">
+            <button type="button" class="toolbar-more-btn" id="toolbar-more-btn" title="More tools" aria-expanded="false" aria-controls="toolbar-more-menu">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="5" cy="12" r="2"></circle>
+                <circle cx="12" cy="12" r="2"></circle>
+                <circle cx="19" cy="12" r="2"></circle>
+              </svg>
+              <span class="toolbar-more-label">More</span>
+            </button>
           </div>
         </aside>
+
+        <!-- Expandable "More" Menu (3D Modeling & Graph Plotting) -->
+        <div id="toolbar-more-menu" class="toolbar-popover hidden" role="dialog" aria-label="More Whiteboard Tools">
+          <div class="toolbar-popover-header">
+            <span class="toolbar-popover-title">More Tools</span>
+            <button type="button" class="toolbar-popover-close" id="toolbar-more-close" title="Close" aria-label="Close More menu">✕</button>
+          </div>
+          <div class="toolbar-more-list">
+            <button type="button" class="tool-btn toolbar-more-item" data-tool="sketch3d" id="btn-sketch3d" title="Convert Sketch to 3D">
+              <span class="toolbar-more-icon-wrap" data-badge="3d">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+                </svg>
+              </span>
+              <span class="toolbar-more-text">
+                <span class="toolbar-more-name">3D Modeling</span>
+                <span class="toolbar-more-desc">Convert sketch to 3D</span>
+              </span>
+            </button>
+            <button type="button" class="tool-btn toolbar-more-item" data-tool="mathgraph" id="btn-mathgraph" title="Graph Handwritten Math">
+              <span class="toolbar-more-icon-wrap" data-badge="math">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                </svg>
+              </span>
+              <span class="toolbar-more-text">
+                <span class="toolbar-more-name">Graph Plotting</span>
+                <span class="toolbar-more-desc">Handwritten math &amp; plots</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Room Share Popover -->
+        <div id="toolbar-share-popover" class="toolbar-popover toolbar-share-popover hidden" role="dialog" aria-label="Share Room">
+          <div class="toolbar-popover-header">
+            <span class="toolbar-popover-title">Share Room</span>
+            <button type="button" class="toolbar-popover-close" id="share-popover-close" title="Close" aria-label="Close Share dialog">✕</button>
+          </div>
+          <p class="share-popover-subtitle">Copy this link to invite others to the same whiteboard room.</p>
+          <div class="share-url-row">
+            <input type="text" id="share-room-url-input" class="share-url-input" readonly aria-label="Room invitation link" />
+            <button type="button" id="share-popover-copy-btn" class="share-copy-btn">
+              <span id="share-popover-copy-label">Copy</span>
+            </button>
+          </div>
+          <div class="share-popover-footer">
+            <button type="button" id="share-popover-native-btn" class="share-native-btn hidden">Share via device…</button>
+            <span id="share-copy-status" class="share-copy-status hidden" role="status" aria-live="polite">✓ Room link copied!</span>
+          </div>
+        </div>
 
         <!-- Presence panel -->
         <div id="presence-panel">
@@ -521,9 +592,41 @@
           </div>
         </div>
 
-        <!-- Hint bar -->
-        <div id="hint-bar">
-          <kbd>Ctrl+Z</kbd> Undo &nbsp;·&nbsp; <kbd>Ctrl+Y</kbd> Redo &nbsp;·&nbsp; Click room ID above to share link
+        <!-- Bottom Dock: Math & Graphs + Share Room + Shortcuts -->
+        <div id="wb-bottom-dock" class="wb-bottom-dock" role="toolbar" aria-label="Whiteboard quick actions">
+          <button type="button" id="wb-math-toggle-btn" class="wb-dock-btn wb-math-btn" aria-expanded="false" aria-controls="ai-math-panel" title="Open Math & Graphs tools">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+            </svg>
+            <span>Math &amp; Graphs</span>
+          </button>
+
+          <span class="wb-dock-divider" aria-hidden="true"></span>
+
+          <div id="wb-share-room" class="wb-share-room" role="group" aria-label="Share Room">
+            <button type="button" id="wb-share-copy-btn" class="wb-dock-btn wb-share-btn" title="Copy room invitation link">
+              <svg class="wb-share-icon-link" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+              </svg>
+              <svg class="wb-share-icon-check hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              <span id="wb-share-copy-label">Share Room</span>
+            </button>
+            <button type="button" id="wb-native-share-btn" class="wb-dock-icon-btn hidden" title="Share via device" aria-label="Share room link via device">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+              </svg>
+            </button>
+          </div>
+
+          <span class="wb-dock-divider wb-dock-hint-sep" aria-hidden="true"></span>
+          <span class="wb-dock-hints" aria-hidden="true">
+            <kbd>Ctrl+Z</kbd> Undo · <kbd>Ctrl+Y</kbd> Redo
+          </span>
         </div>
       </div>
 
@@ -1061,16 +1164,16 @@
       </div>
     </div>
 
-    <!-- AI Math Graph Panel -->
-    <div id="ai-math-panel" class="ai-float-panel hidden" role="dialog" aria-label="Math Graph">
+    <!-- AI Math Graph Panel (Expandable Math & Graphs Workspace) -->
+    <div id="ai-math-panel" class="ai-float-panel hidden" role="dialog" aria-label="Math & Graphs">
       <div class="ai-panel-header" id="ai-math-panel-header">
         <span class="ai-panel-title">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-          Smart Math Graph
+          Math &amp; Graphs
         </span>
         <div class="ai-panel-actions">
           <span id="ai-math-expr-display" class="ai-math-expr"></span>
-          <button type="button" class="ai-panel-close" id="ai-math-close" title="Close">✕</button>
+          <button type="button" class="ai-panel-close" id="ai-math-close" title="Close Math & Graphs">✕</button>
         </div>
       </div>
       <form id="ai-math-form" class="ai-math-form" autocomplete="off">

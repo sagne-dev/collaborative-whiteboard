@@ -554,7 +554,7 @@ function wsSend(obj) {
 
 // Expose internals for AI features module & AI Workspace
 window._appWs = () => state.ws;
-window._appSetTool = (tool) => { state.tool = tool; };
+window._appSetTool = (tool) => { activateTool(tool); };
 window._appGetActiveTool = () => state.tool;
 window._appGetStrokes = () => [...state.strokes.values()].filter(s => !state.deleted.has(s.id));
 window._aiWsSend = wsSend;
@@ -1023,13 +1023,185 @@ widthSlider.addEventListener('input', () => {
   widthLabel.textContent = widthSlider.value;
 });
 
+const toolbarMoreBtn        = document.getElementById('toolbar-more-btn');
+const toolbarMoreMenu       = document.getElementById('toolbar-more-menu');
+const toolbarMoreClose      = document.getElementById('toolbar-more-close');
+const toolbarShareBtn       = document.getElementById('toolbar-share-btn');
+const toolbarSharePopover   = document.getElementById('toolbar-share-popover');
+const sharePopoverClose     = document.getElementById('share-popover-close');
+const shareRoomUrlInput     = document.getElementById('share-room-url-input');
+const sharePopoverCopyBtn   = document.getElementById('share-popover-copy-btn');
+const sharePopoverCopyLabel = document.getElementById('share-popover-copy-label');
+const sharePopoverNativeBtn = document.getElementById('share-popover-native-btn');
+const shareCopyStatus       = document.getElementById('share-copy-status');
+let shareCopyTimer = null;
+
+function setMoreMenuOpen(open) {
+  if (!toolbarMoreMenu || !toolbarMoreBtn) return;
+  toolbarMoreMenu.classList.toggle('hidden', !open);
+  toolbarMoreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  toolbarMoreBtn.classList.toggle('menu-open', open);
+  if (open) setSharePopoverOpen(false);
+}
+
+function setSharePopoverOpen(open) {
+  if (!toolbarSharePopover || !toolbarShareBtn) return;
+  toolbarSharePopover.classList.toggle('hidden', !open);
+  toolbarShareBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  toolbarShareBtn.classList.toggle('active', open);
+  if (open) {
+    setMoreMenuOpen(false);
+    if (shareRoomUrlInput) {
+      shareRoomUrlInput.value = getRoomInviteUrl();
+      setTimeout(() => {
+        shareRoomUrlInput.focus();
+        shareRoomUrlInput.select();
+      }, 30);
+    }
+  }
+}
+
+function showShareSuccessNotification() {
+  if (shareCopyStatus) {
+    shareCopyStatus.classList.remove('hidden');
+  }
+  if (sharePopoverCopyBtn && sharePopoverCopyLabel) {
+    sharePopoverCopyBtn.classList.add('copied');
+    sharePopoverCopyLabel.textContent = '✓ Copied!';
+  }
+  clearTimeout(shareCopyTimer);
+  shareCopyTimer = setTimeout(() => {
+    if (shareCopyStatus) shareCopyStatus.classList.add('hidden');
+    if (sharePopoverCopyBtn && sharePopoverCopyLabel) {
+      sharePopoverCopyBtn.classList.remove('copied');
+      sharePopoverCopyLabel.textContent = 'Copy';
+    }
+  }, 2400);
+}
+
+function copyShareLink() {
+  const url = getRoomInviteUrl();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => {
+      showShareSuccessNotification();
+    }).catch(() => {
+      fallbackCopyShareLink(url);
+    });
+  } else {
+    fallbackCopyShareLink(url);
+  }
+}
+
+function fallbackCopyShareLink(url) {
+  try {
+    if (shareRoomUrlInput) {
+      shareRoomUrlInput.value = url;
+      shareRoomUrlInput.select();
+      const ok = document.execCommand('copy');
+      if (ok) {
+        showShareSuccessNotification();
+        return;
+      }
+    }
+  } catch (e) {}
+  prompt('Share this URL to invite friends:', url);
+}
+
+function activateTool(toolName) {
+  const targetTool = toolName || 'pen';
+  toolBtns.forEach(b => {
+    b.classList.toggle('active', b.dataset.tool === targetTool);
+  });
+  state.tool = targetTool;
+  if (toolbarMoreBtn) {
+    toolbarMoreBtn.classList.toggle('has-active-tool', targetTool === 'sketch3d' || targetTool === 'mathgraph');
+  }
+  if (window._aiOnToolChange) window._aiOnToolChange(state.tool);
+}
+
 toolBtns.forEach(btn => {
   btn.addEventListener('click', () => {
-    toolBtns.forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    state.tool = btn.dataset.tool;
-    if (window._aiOnToolChange) window._aiOnToolChange(state.tool);
+    const clickedTool = btn.dataset.tool;
+    if ((clickedTool === 'sketch3d' || clickedTool === 'mathgraph') && state.tool === clickedTool) {
+      activateTool('pen');
+      setMoreMenuOpen(false);
+      return;
+    }
+    activateTool(clickedTool);
+    if (clickedTool === 'sketch3d' || clickedTool === 'mathgraph') {
+      setMoreMenuOpen(false);
+      if (clickedTool === 'mathgraph') {
+        const mathPanel = document.getElementById('ai-math-panel');
+        if (mathPanel) mathPanel.classList.remove('hidden');
+      }
+    }
   });
+});
+
+if (toolbarMoreBtn) {
+  toolbarMoreBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isHidden = toolbarMoreMenu && toolbarMoreMenu.classList.contains('hidden');
+    setMoreMenuOpen(isHidden);
+  });
+}
+
+if (toolbarMoreClose) {
+  toolbarMoreClose.addEventListener('click', () => setMoreMenuOpen(false));
+}
+
+if (toolbarShareBtn) {
+  toolbarShareBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isHidden = toolbarSharePopover && toolbarSharePopover.classList.contains('hidden');
+    setSharePopoverOpen(isHidden);
+  });
+}
+
+if (sharePopoverClose) {
+  sharePopoverClose.addEventListener('click', () => setSharePopoverOpen(false));
+}
+
+if (sharePopoverCopyBtn) {
+  sharePopoverCopyBtn.addEventListener('click', copyShareLink);
+}
+
+if (sharePopoverNativeBtn && navigator.share) {
+  sharePopoverNativeBtn.classList.remove('hidden');
+  sharePopoverNativeBtn.addEventListener('click', async () => {
+    const url = getRoomInviteUrl();
+    try {
+      await navigator.share({
+        title: 'Join my CollabSpace Whiteboard',
+        text: `Collaborate with me in room "${state.roomId || 'lobby'}" on CollabSpace:`,
+        url,
+      });
+    } catch (err) {
+      if (err && err.name !== 'AbortError') {
+        copyShareLink();
+      }
+    }
+  });
+}
+
+document.addEventListener('click', (e) => {
+  if (toolbarMoreMenu && !toolbarMoreMenu.classList.contains('hidden')) {
+    if (!toolbarMoreMenu.contains(e.target) && !toolbarMoreBtn?.contains(e.target)) {
+      setMoreMenuOpen(false);
+    }
+  }
+  if (toolbarSharePopover && !toolbarSharePopover.classList.contains('hidden')) {
+    if (!toolbarSharePopover.contains(e.target) && !toolbarShareBtn?.contains(e.target)) {
+      setSharePopoverOpen(false);
+    }
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    setMoreMenuOpen(false);
+    setSharePopoverOpen(false);
+  }
 });
 
 undoBtn.addEventListener('click',  () => wsSend({ type: 'undo' }));
@@ -2190,16 +2362,97 @@ chatForm.addEventListener('submit', (e) => {
   chatInput.focus();
 });
 
-// ─── Room Copy Link ────────────────────────────────────────────────────────────
-if (navRoomBadge) {
-  navRoomBadge.addEventListener('click', () => {
-    const url = window.location.href;
+// ─── Room Share & Copy Link ────────────────────────────────────────────────────
+const wbShareCopyBtn    = document.getElementById('wb-share-copy-btn');
+const wbShareCopyLabel  = document.getElementById('wb-share-copy-label');
+const wbNativeShareBtn  = document.getElementById('wb-native-share-btn');
+let shareCopyResetTimer = null;
+
+function getRoomInviteUrl() {
+  const url = new URL(window.location.href);
+  if (state.roomId) {
+    url.searchParams.set('room', state.roomId);
+  }
+  return url.toString();
+}
+
+function showShareCopyFeedback() {
+  if (copyHint) {
+    copyHint.classList.add('show');
+    setTimeout(() => copyHint && copyHint.classList.remove('show'), 2200);
+  }
+  if (wbShareCopyBtn) {
+    wbShareCopyBtn.classList.add('copied');
+    const linkIcon = wbShareCopyBtn.querySelector('.wb-share-icon-link');
+    const checkIcon = wbShareCopyBtn.querySelector('.wb-share-icon-check');
+    if (linkIcon) linkIcon.classList.add('hidden');
+    if (checkIcon) checkIcon.classList.remove('hidden');
+    if (wbShareCopyLabel) wbShareCopyLabel.textContent = 'Link Copied!';
+    clearTimeout(shareCopyResetTimer);
+    shareCopyResetTimer = setTimeout(() => {
+      wbShareCopyBtn.classList.remove('copied');
+      if (linkIcon) linkIcon.classList.remove('hidden');
+      if (checkIcon) checkIcon.classList.add('hidden');
+      if (wbShareCopyLabel) wbShareCopyLabel.textContent = 'Share Room';
+    }, 2200);
+  }
+}
+
+function copyRoomInviteLink() {
+  const url = getRoomInviteUrl();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(url).then(() => {
-      if (copyHint) copyHint.classList.add('show');
-      setTimeout(() => copyHint && copyHint.classList.remove('show'), 2000);
+      showShareCopyFeedback();
     }).catch(() => {
-      prompt('Share this URL to invite friends:', url);
+      fallbackCopyText(url);
     });
+  } else {
+    fallbackCopyText(url);
+  }
+}
+
+function fallbackCopyText(text) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    if (ok) {
+      showShareCopyFeedback();
+      return;
+    }
+  } catch (e) {}
+  prompt('Share this URL to invite friends:', text);
+}
+
+if (navRoomBadge) {
+  navRoomBadge.addEventListener('click', copyRoomInviteLink);
+}
+
+if (wbShareCopyBtn) {
+  wbShareCopyBtn.addEventListener('click', copyRoomInviteLink);
+}
+
+if (wbNativeShareBtn && navigator.share) {
+  wbNativeShareBtn.classList.remove('hidden');
+  wbNativeShareBtn.addEventListener('click', async () => {
+    const url = getRoomInviteUrl();
+    try {
+      await navigator.share({
+        title: 'Join my CollabSpace Whiteboard',
+        text: `Collaborate with me in room "${state.roomId || 'lobby'}" on CollabSpace:`,
+        url,
+      });
+    } catch (err) {
+      if (err && err.name !== 'AbortError') {
+        copyRoomInviteLink();
+      }
+    }
   });
 }
 

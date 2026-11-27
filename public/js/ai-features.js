@@ -1367,8 +1367,7 @@ function renderMathGraph(expression, options = {}) {
 }
 
 function submitMathExpression(rawExpr, syncToRoom = true) {
-  const panel = document.getElementById('ai-math-panel');
-  if (panel) panel.classList.remove('hidden');
+  setMathPanelOpen(true);
 
   const parsed = parseAndValidateMath(rawExpr);
   if (!parsed.ok) {
@@ -1401,7 +1400,7 @@ async function processMathStrokes(strokes) {
   const inputEl = document.getElementById('ai-math-input');
 
   if (!panel) return;
-  panel.classList.remove('hidden');
+  setMathPanelOpen(true);
   showMathError('');
   if (statusDiv) statusDiv.style.display = 'flex';
   if (statusText) statusText.textContent = 'Preparing handwritten equation…';
@@ -1436,9 +1435,35 @@ async function processMathStrokes(strokes) {
   }
 }
 
+function syncMathToggleUI(isOpen) {
+  const toggleBtn = document.getElementById('wb-math-toggle-btn');
+  if (!toggleBtn) return;
+  toggleBtn.classList.toggle('active', !!isOpen);
+  toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+}
+
+function setMathPanelOpen(open) {
+  const panel = document.getElementById('ai-math-panel');
+  if (!panel) return;
+  if (open) {
+    panel.classList.remove('hidden');
+    syncMathToggleUI(true);
+    const chartDiv = document.getElementById('ai-plotly-chart');
+    if (chartDiv && typeof Plotly !== 'undefined' && chartDiv.data) {
+      requestAnimationFrame(() => {
+        try { Plotly.Plots.resize(chartDiv); } catch {}
+      });
+    }
+  } else {
+    panel.classList.add('hidden');
+    syncMathToggleUI(false);
+  }
+}
+
 function initMathPanel() {
   const panel = document.getElementById('ai-math-panel');
   const closeBtn = document.getElementById('ai-math-close');
+  const toggleBtn = document.getElementById('wb-math-toggle-btn');
   const header = document.getElementById('ai-math-panel-header');
   const form = document.getElementById('ai-math-form');
   const input = document.getElementById('ai-math-input');
@@ -1448,8 +1473,15 @@ function initMathPanel() {
 
   makeDraggable(panel, header);
 
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => {
+      const isCurrentlyHidden = panel.classList.contains('hidden');
+      setMathPanelOpen(isCurrentlyHidden);
+    });
+  }
+
   closeBtn.addEventListener('click', () => {
-    panel.classList.add('hidden');
+    setMathPanelOpen(false);
   });
 
   // Explicit Generate / Enter submit
@@ -1653,6 +1685,20 @@ function initAISessionController() {
   }
 
   // Hook callbacks called directly by app.js
+  const mathSketchLabel = document.getElementById('btn-mathgraph-label');
+  const mathToolsHint = document.getElementById('ai-math-tools-hint');
+
+  function updateMathSketchButtonUI(isMathActive) {
+    if (mathSketchLabel) {
+      mathSketchLabel.textContent = isMathActive ? 'Sketching Active (Stop)' : 'Sketch Equation';
+    }
+    if (mathToolsHint) {
+      mathToolsHint.textContent = isMathActive
+        ? 'Draw your equation on the board'
+        : 'Write on board or type below';
+    }
+  }
+
   window._aiOnToolChange = (tool) => {
     if (tool === 'sketch3d' || tool === 'mathgraph') {
       if (activeAITool !== tool) {
@@ -1665,6 +1711,7 @@ function initAISessionController() {
       pendingStrokes = [];
       stopTimers();
     }
+    updateMathSketchButtonUI(tool === 'mathgraph');
     updateBarUI();
   };
 
@@ -1709,8 +1756,12 @@ document.addEventListener('DOMContentLoaded', () => {
 window._aiShow3D = show3DPanel;
 window._aiRenderGraph = renderMathGraph;
 window._aiShowMathPanel = (payload) => {
-  const panel = document.getElementById('ai-math-panel');
-  if (panel) panel.classList.remove('hidden');
+  setMathPanelOpen(true);
+
+  if (payload && payload.userName) {
+    const hint = document.getElementById('ai-math-tools-hint');
+    if (hint) hint.textContent = `Plotted by ${payload.userName} · Synced`;
+  }
 
   if (typeof payload === 'string') {
     renderMathGraph(payload);
