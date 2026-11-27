@@ -2978,19 +2978,53 @@ function setStatus(cls, text) {
   statusEl.textContent = text;
 }
 
-// ─── Real-Time WebRTC Voice Chat ───────────────────────────────────────────────
+// ─── Real-Time WebRTC Voice & Video (Cross-Network STUN + TURN) ──────────────
 const RTC_CONFIG = {
   iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
-    { urls: 'stun:stun2.l.google.com:19302' },
-    { urls: 'stun:stun3.l.google.com:19302' },
-    { urls: 'stun:stun4.l.google.com:19302' },
-    { urls: 'stun:stun.services.mozilla.com' },
     { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: 'stun:stun.relay.metered.ca:80' },
+    {
+      urls: [
+        'turn:openrelay.metered.ca:80',
+        'turn:openrelay.metered.ca:443',
+        'turn:openrelay.metered.ca:443?transport=tcp',
+        'turns:openrelay.metered.ca:443?transport=tcp',
+      ],
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    },
   ],
-  iceCandidatePoolSize: 10,
+  iceCandidatePoolSize: 4,
+  bundlePolicy: 'max-bundle',
+  rtcpMuxPolicy: 'require',
 };
+
+let _iceFetchPromise = null;
+function refreshIceServers() {
+  if (_iceFetchPromise) return _iceFetchPromise;
+  const apiBase = (window.WS_BACKEND_URL || '').replace(/^ws(s?):\/\//i, 'http$1://').replace(/\/$/, '');
+  const endpoint = apiBase ? `${apiBase}/api/ice-servers` : '/api/ice-servers';
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), 1800) : null;
+
+  _iceFetchPromise = fetch(endpoint, controller ? { signal: controller.signal } : {})
+    .then(r => (r.ok ? r.json() : null))
+    .then(data => {
+      if (data && Array.isArray(data.iceServers) && data.iceServers.length > 0) {
+        RTC_CONFIG.iceServers = data.iceServers;
+      }
+    })
+    .catch(() => {})
+    .finally(() => {
+      if (timer) clearTimeout(timer);
+    });
+  return _iceFetchPromise;
+}
+
+// Pre-fetch dynamic TURN credentials immediately without blocking UI
+refreshIceServers();
 
 // ─── Opus Audio & Lip-Sync Optimization ───────────────────────────────────────
 function optimizeSdpForAudioSync(sdp) {
@@ -4220,18 +4254,36 @@ function syncTracksToPeerConnection(conn) {
   // Handle Video
   if (videoTransceiver && videoTransceiver.sender) {
     if (videoTransceiver.sender.track !== videoTrack) {
-      videoTransceiver.sender.replaceTrack(videoTrack).catch(e => console.warn('Video replaceTrack error:', e));
+      videoTransceiver.sender.replaceTrack(videoTrack)
+        .then(() => applyVideoBitrateCap(videoTransceiver.sender, state.isScreenSharing))
+        .catch(e => console.warn('Video replaceTrack error:', e));
+    } else if (videoTrack) {
+      applyVideoBitrateCap(videoTransceiver.sender, state.isScreenSharing);
     }
     if (videoTrack && videoTransceiver.direction === 'recvonly') {
       videoTransceiver.direction = 'sendrecv';
     }
   } else if (videoTrack) {
     try {
-      conn.pc.addTrack(videoTrack, state.localStream);
+      const sender = conn.pc.addTrack(videoTrack, state.localStream);
+      applyVideoBitrateCap(sender, state.isScreenSharing);
     } catch (e) {
       console.warn('Video addTrack error:', e);
     }
   }
+}
+
+function applyVideoBitrateCap(sender, isScreen) {
+  if (!sender || !sender.getParameters || !sender.setParameters) return;
+  try {
+    const params = sender.getParameters();
+    if (!params.encodings || params.encodings.length === 0) {
+      params.encodings = [{}];
+    }
+    params.encodings[0].maxBitrate = isScreen ? 1800000 : 900000;
+    params.degradationPreference = 'maintain-framerate';
+    sender.setParameters(params).catch(() => {});
+  } catch (e) {}
 }
 
 function syncAllPeerConnections() {
@@ -4350,10 +4402,33 @@ function getOrCreatePeerConnection(targetUserId) {
     renderZoomGrid();
   };
 
+  let iceDisconnectTimer = null;
+  pc.oniceconnectionstatechange = () => {
+    const iceState = pc.iceConnectionState;
+    if (iceState === 'connected' || iceState === 'completed') {
+      clearTimeout(iceDisconnectTimer);
+      iceDisconnectTimer = null;
+    } else if (iceState === 'disconnected') {
+      clearTimeout(iceDisconnectTimer);
+      iceDisconnectTimer = setTimeout(() => {
+        if (pc.iceConnectionState === 'disconnected' || pc.iceConnectionState === 'failed') {
+          try { pc.restartIce(); } catch (e) {}
+        }
+      }, 2500);
+    } else if (iceState === 'failed') {
+      clearTimeout(iceDisconnectTimer);
+      try { pc.restartIce(); } catch (e) {}
+    }
+  };
+
   pc.onconnectionstatechange = () => {
-    if (pc.connectionState === 'failed') {
+    if (pc.connectionState === 'connected') {
+      clearTimeout(iceDisconnectTimer);
+      iceDisconnectTimer = null;
+    } else if (pc.connectionState === 'failed') {
       try { pc.restartIce(); } catch (e) {}
     } else if (pc.connectionState === 'closed') {
+      clearTimeout(iceDisconnectTimer);
       closePeerConnection(targetUserId);
     }
   };

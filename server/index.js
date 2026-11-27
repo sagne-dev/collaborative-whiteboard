@@ -759,6 +759,83 @@ function handleHttpRequest(req, res) {
     return;
   }
 
+  // ─── Dynamic ICE / TURN Server Provisioning (Cross-Network WebRTC) ─────────
+  if (req.url === '/api/ice-servers' && req.method === 'GET') {
+    const defaultIceServers = [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun.cloudflare.com:3478' },
+      { urls: 'stun:stun.relay.metered.ca:80' },
+      {
+        urls: [
+          'turn:openrelay.metered.ca:80',
+          'turn:openrelay.metered.ca:443',
+          'turn:openrelay.metered.ca:443?transport=tcp',
+          'turns:openrelay.metered.ca:443?transport=tcp',
+        ],
+        username: 'openrelayproject',
+        credential: 'openrelayproject',
+      },
+    ];
+
+    const sendIceJson = (servers, source = 'default') => {
+      res.writeHead(200, {
+        'Content-Type': 'application/json',
+        'Access-Control-Allow-Origin': '*',
+        'Cache-Control': 'public, max-age=300',
+      });
+      res.end(JSON.stringify({ iceServers: servers, hasTurn: true, source }));
+    };
+
+    // 1. Custom JSON list via env
+    if (process.env.ICE_SERVERS_JSON) {
+      try {
+        const parsed = JSON.parse(process.env.ICE_SERVERS_JSON);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return sendIceJson(parsed, 'env-json');
+        }
+      } catch (e) {}
+    }
+
+    // 2. Custom single TURN server via env
+    if (process.env.TURN_URL && process.env.TURN_USERNAME && process.env.TURN_CREDENTIAL) {
+      const customTurn = {
+        urls: process.env.TURN_URL.split(',').map(s => s.trim()).filter(Boolean),
+        username: process.env.TURN_USERNAME,
+        credential: process.env.TURN_CREDENTIAL,
+      };
+      return sendIceJson([...defaultIceServers.slice(0, 3), customTurn], 'env-turn');
+    }
+
+    // 3. Metered.ca dynamic TURN credentials (cached 10 mins)
+    const meteredKey = process.env.METERED_API_KEY;
+    const meteredDomain = process.env.METERED_DOMAIN;
+    if (meteredKey && meteredDomain) {
+      if (global._meteredIceCache && (Date.now() - global._meteredIceCache.ts) < 600000) {
+        return sendIceJson(global._meteredIceCache.servers, 'metered-cache');
+      }
+      const mReq = https.get(`https://${meteredDomain}/api/v1/turn/credentials?apiKey=${encodeURIComponent(meteredKey)}`, { timeout: 2500 }, (mRes) => {
+        let body = '';
+        mRes.on('data', chunk => body += chunk);
+        mRes.on('end', () => {
+          try {
+            const list = JSON.parse(body);
+            if (Array.isArray(list) && list.length > 0) {
+              global._meteredIceCache = { ts: Date.now(), servers: list };
+              return sendIceJson(list, 'metered');
+            }
+          } catch (e) {}
+          sendIceJson(defaultIceServers, 'openrelay-fallback');
+        });
+      });
+      mReq.on('error', () => sendIceJson(defaultIceServers, 'openrelay-fallback'));
+      mReq.on('timeout', () => { mReq.destroy(); sendIceJson(defaultIceServers, 'openrelay-fallback'); });
+      return;
+    }
+
+    return sendIceJson(defaultIceServers, 'openrelay');
+  }
+
   // ─── Daily.co Route 1 SFU Room Provisioning Endpoint ────────────────────────
   if (req.url.startsWith('/api/daily-room')) {
     const urlObj = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
