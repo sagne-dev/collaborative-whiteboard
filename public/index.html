@@ -592,41 +592,9 @@
           </div>
         </div>
 
-        <!-- Bottom Dock: Math & Graphs + Share Room + Shortcuts -->
-        <div id="wb-bottom-dock" class="wb-bottom-dock" role="toolbar" aria-label="Whiteboard quick actions">
-          <button type="button" id="wb-math-toggle-btn" class="wb-dock-btn wb-math-btn" aria-expanded="false" aria-controls="ai-math-panel" title="Open Math & Graphs tools">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-            </svg>
-            <span>Math &amp; Graphs</span>
-          </button>
-
-          <span class="wb-dock-divider" aria-hidden="true"></span>
-
-          <div id="wb-share-room" class="wb-share-room" role="group" aria-label="Share Room">
-            <button type="button" id="wb-share-copy-btn" class="wb-dock-btn wb-share-btn" title="Copy room invitation link">
-              <svg class="wb-share-icon-link" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
-                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
-              </svg>
-              <svg class="wb-share-icon-check hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="20 6 9 17 4 12"/>
-              </svg>
-              <span id="wb-share-copy-label">Share Room</span>
-            </button>
-            <button type="button" id="wb-native-share-btn" class="wb-dock-icon-btn hidden" title="Share via device" aria-label="Share room link via device">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
-                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
-                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
-              </svg>
-            </button>
-          </div>
-
-          <span class="wb-dock-divider wb-dock-hint-sep" aria-hidden="true"></span>
-          <span class="wb-dock-hints" aria-hidden="true">
-            <kbd>Ctrl+Z</kbd> Undo · <kbd>Ctrl+Y</kbd> Redo
-          </span>
+        <!-- Hint bar -->
+        <div id="hint-bar">
+          <kbd>Ctrl+Z</kbd> Undo &nbsp;·&nbsp; <kbd>Ctrl+Y</kbd> Redo
         </div>
       </div>
 
