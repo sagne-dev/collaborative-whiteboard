@@ -832,6 +832,34 @@ body.light-theme .theme-icon-svg {
   gap: .35rem;
   flex-shrink: 0;
   z-index: 10;
+  max-height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+
+#toolbar::-webkit-scrollbar {
+  width: 4px;
+}
+
+#toolbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#toolbar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 9999px;
+}
+
+body.light-theme #toolbar,
+[data-theme="light"] #toolbar {
+  scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+}
+
+body.light-theme #toolbar::-webkit-scrollbar-thumb,
+[data-theme="light"] #toolbar::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.2);
 }
 
 .toolbar-section {
@@ -842,6 +870,7 @@ body.light-theme .theme-icon-svg {
   width: 100%;
   padding: .6rem 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  flex-shrink: 0;
 }
 .toolbar-section:last-of-type { border-bottom: none; margin-top: auto; }
 
@@ -3059,10 +3088,17 @@ kbd {
 
   /* ── A. Header & Mode Switcher ── */
   #top-nav {
-    height: var(--nav-height);
-    padding: 0 0.65rem;
-    padding-top: env(safe-area-inset-top, 0px);
+    height: auto;
+    min-height: var(--nav-height);
+    max-height: 92px;
+    padding: 6px 0.65rem;
+    padding-top: calc(6px + env(safe-area-inset-top, 0px));
     gap: 0.4rem;
+    flex-wrap: wrap;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
     background: rgba(8, 8, 8, 0.96);
     border-bottom: 1px solid var(--border);
   }
