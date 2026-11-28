@@ -2634,143 +2634,125 @@ if (heroCardTools) {
 if (navLinkWhiteboard) {
   navLinkWhiteboard.addEventListener('click', () => {
     introPage2?.scrollIntoView({ behavior: 'smooth' });
-    const card = document.querySelector('.intro-col-card[data-card="whiteboard"]');
-    if (card) {
-      document.querySelectorAll('.intro-col-card').forEach(c => c.classList.remove('active-revealed'));
-      card.classList.add('active-revealed');
-    }
+    window.goToCollabFeaturePage?.('whiteboard');
   });
 }
 
 if (navLinkWatchParty) {
   navLinkWatchParty.addEventListener('click', () => {
     introPage2?.scrollIntoView({ behavior: 'smooth' });
-    const card = document.querySelector('.intro-col-card[data-card="watchparty"]');
-    if (card) {
-      document.querySelectorAll('.intro-col-card').forEach(c => c.classList.remove('active-revealed'));
-      card.classList.add('active-revealed');
-    }
+    window.goToCollabFeaturePage?.('watchparty');
   });
 }
 
 if (navLinkVideoCall) {
   navLinkVideoCall.addEventListener('click', () => {
-    (introPage3 || introPage2)?.scrollIntoView({ behavior: 'smooth' });
-    const card = document.querySelector('.intro-col-card[data-card="videocall"]');
-    if (card) {
-      document.querySelectorAll('.intro-col-card').forEach(c => c.classList.remove('active-revealed'));
-      card.classList.add('active-revealed');
-    }
+    introPage2?.scrollIntoView({ behavior: 'smooth' });
+    window.goToCollabFeaturePage?.('videocall');
   });
 }
 
-// GSAP + ScrollTrigger animations & interactive micro-interactions for feature pages
-function initIntroGsapAnimations() {
-  if (typeof window.gsap === 'undefined') return;
+// Dedicated 4-Page Futuristic Feature Showcase Controller + GSAP Transitions
+function initFeatureShowcasePages() {
+  const pages = Array.from(document.querySelectorAll('.hx-feature-page'));
+  const navItems = Array.from(document.querySelectorAll('.hx-nav-item'));
+  const indicators = Array.from(document.querySelectorAll('.hx-indicator'));
+  const prevBtn = document.getElementById('hx-prev-btn');
+  const nextBtn = document.getElementById('hx-next-btn');
+  const pagerCount = document.getElementById('hx-pager-count');
+  const backHeroBtn = document.getElementById('hx-back-hero-btn');
   const gsapLib = window.gsap;
-  const stPlugin = window.ScrollTrigger;
 
-  if (stPlugin) {
-    gsapLib.registerPlugin(stPlugin);
-    if (introScreen) {
-      stPlugin.defaults({ scroller: introScreen });
+  if (!pages.length) return;
+
+  let currentIdx = 0;
+
+  function goToFeaturePage(targetIdx, animate = true) {
+    const nextIdx = (targetIdx + pages.length) % pages.length;
+    if (nextIdx === currentIdx && animate) return;
+
+    const prevPage = pages[currentIdx];
+    const nextPage = pages[nextIdx];
+    currentIdx = nextIdx;
+
+    navItems.forEach((btn, i) => btn.classList.toggle('active', i === currentIdx));
+    indicators.forEach((dot, i) => dot.classList.toggle('active', i === currentIdx));
+    if (pagerCount) pagerCount.textContent = `0${currentIdx + 1} / 0${pages.length}`;
+
+    if (gsapLib && animate) {
+      if (prevPage && prevPage !== nextPage) {
+        gsapLib.to(prevPage, {
+          opacity: 0,
+          duration: 0.28,
+          ease: 'power2.out',
+          onComplete: () => {
+            prevPage.classList.remove('active');
+            prevPage.setAttribute('aria-hidden', 'true');
+          },
+        });
+      }
+
+      nextPage.classList.add('active');
+      nextPage.setAttribute('aria-hidden', 'false');
+
+      const img = nextPage.querySelector('.hx-visual-img');
+      const title = nextPage.querySelector('.hx-feature-title');
+      const body = nextPage.querySelector('.hx-body-block');
+      const meta = nextPage.querySelector('.hx-meta-grid');
+
+      gsapLib.fromTo(nextPage, { opacity: 0 }, { opacity: 1, duration: 0.38, ease: 'power2.out' });
+      if (img) gsapLib.fromTo(img, { scale: 1.05, opacity: 0.75 }, { scale: 1, opacity: 1, duration: 0.75, ease: 'power3.out', clearProps: 'transform' });
+      if (title) gsapLib.fromTo(title, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55, ease: 'power3.out', clearProps: 'transform,opacity' });
+      if (body) gsapLib.fromTo(body, { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55, delay: 0.08, ease: 'power2.out', clearProps: 'transform,opacity' });
+      if (meta) gsapLib.fromTo(meta, { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, delay: 0.14, ease: 'power2.out', clearProps: 'transform,opacity' });
+    } else {
+      pages.forEach((p, i) => {
+        p.classList.toggle('active', i === currentIdx);
+        p.setAttribute('aria-hidden', i === currentIdx ? 'false' : 'true');
+      });
     }
   }
 
-  // Scroll-triggered reveal per feature page (#intro-page-2, #intro-page-3)
-  document.querySelectorAll('.intro-page-tools').forEach((section) => {
-    const heading = section.querySelector('.intro-page2-heading');
-    const cards = section.querySelectorAll('.intro-col-card');
-    const footer = section.querySelector('.intro-page2-footer');
-
-    if (heading && stPlugin) {
-      gsapLib.from(heading, {
-        y: 20,
-        opacity: 0,
-        duration: 0.85,
-        ease: 'power2.out',
-        clearProps: 'transform,opacity',
-        scrollTrigger: {
-          trigger: section,
-          start: 'top 84%',
-          once: true,
-        },
-      });
-    }
-
-    if (cards.length && stPlugin) {
-      gsapLib.from(cards, {
-        y: 24,
-        scale: 0.96,
-        opacity: 0,
-        duration: 0.9,
-        stagger: 0.14,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity',
-        scrollTrigger: {
-          trigger: section,
-          start: 'top 78%',
-          once: true,
-        },
-      });
-    }
-
-    if (footer && stPlugin) {
-      gsapLib.from(footer, {
-        y: 16,
-        opacity: 0,
-        duration: 0.75,
-        delay: 0.15,
-        ease: 'power2.out',
-        clearProps: 'transform,opacity',
-        scrollTrigger: {
-          trigger: section,
-          start: 'top 68%',
-          once: true,
-        },
-      });
-    }
+  navItems.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.getAttribute('data-hx-target'), 10);
+      if (!Number.isNaN(idx)) goToFeaturePage(idx);
+    });
   });
 
-  // Subtle, refined hover pop-out on feature cards (pointer devices)
-  const canHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  if (canHover) {
-    document.querySelectorAll('.intro-col-card').forEach((card) => {
-      card.addEventListener('mouseenter', () => {
-        gsapLib.to(card, {
-          y: -4,
-          scale: 1.01,
-          duration: 0.35,
-          ease: 'power2.out',
-          overwrite: 'auto',
-        });
-      });
+  indicators.forEach((dot) => {
+    dot.addEventListener('click', () => {
+      const idx = parseInt(dot.getAttribute('data-hx-target'), 10);
+      if (!Number.isNaN(idx)) goToFeaturePage(idx);
+    });
+  });
 
-      card.addEventListener('mouseleave', () => {
-        gsapLib.to(card, {
-          y: 0,
-          scale: 1,
-          duration: 0.4,
-          ease: 'power2.out',
-          overwrite: 'auto',
-        });
-      });
+  prevBtn?.addEventListener('click', () => goToFeaturePage(currentIdx - 1));
+  nextBtn?.addEventListener('click', () => goToFeaturePage(currentIdx + 1));
+  backHeroBtn?.addEventListener('click', () => introPage1?.scrollIntoView({ behavior: 'smooth' }));
+
+  // Expose helper so top-hero nav links jump directly to the matching dedicated feature page
+  window.goToCollabFeaturePage = (featureKey) => {
+    const map = { whiteboard: 0, aiworkspace: 1, watchparty: 2, videocall: 3 };
+    if (featureKey in map) goToFeaturePage(map[featureKey]);
+  };
+
+  // Scroll-triggered entrance for the showcase section
+  if (gsapLib && window.ScrollTrigger && introPage2) {
+    gsapLib.registerPlugin(window.ScrollTrigger);
+    if (introScreen) window.ScrollTrigger.defaults({ scroller: introScreen });
+    gsapLib.from(introPage2.querySelector('.hx-topbar'), {
+      y: -14,
+      opacity: 0,
+      duration: 0.6,
+      ease: 'power2.out',
+      clearProps: 'transform,opacity',
+      scrollTrigger: { trigger: introPage2, start: 'top 80%', once: true },
     });
   }
-
-  // Subtle hover micro-animation on Continue to Sign In button
-  document.querySelectorAll('.intro-launch-btn').forEach((btn) => {
-    const arrow = btn.querySelector('.intro-btn-arrow');
-    btn.addEventListener('mouseenter', () => {
-      if (arrow) gsapLib.to(arrow, { x: 4, duration: 0.25, ease: 'power2.out' });
-    });
-    btn.addEventListener('mouseleave', () => {
-      if (arrow) gsapLib.to(arrow, { x: 0, duration: 0.25, ease: 'power2.out' });
-    });
-  });
 }
 
-initIntroGsapAnimations();
+initFeatureShowcasePages();
 
 if (navLinkJoin) {
   navLinkJoin.addEventListener('click', showSignIn);
