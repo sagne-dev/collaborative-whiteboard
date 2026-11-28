@@ -3743,8 +3743,14 @@ async function toggleScreenShare() {
 
 async function startScreenShare() {
   try {
+    const isMobilePhone = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+      || (navigator.maxTouchPoints > 1 && /Macintosh/i.test(navigator.userAgent));
+    if (isMobilePhone) {
+      showVideoToast("📱 Can't share screen on mobile");
+      return;
+    }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-      showVideoToast('⚠️ Screen sharing is not supported on this mobile device. Use laptop or PC.');
+      showVideoToast('⚠️ Screen sharing is not supported in this browser.');
       return;
     }
     const stream = await navigator.mediaDevices.getDisplayMedia({
@@ -4331,10 +4337,6 @@ if (zoomPreviewCamToggle) {
 
 if (zoomCallCamBtn) {
   zoomCallCamBtn.addEventListener('click', toggleCamera);
-}
-
-if (zoomFlipCamBtn) {
-  zoomFlipCamBtn.addEventListener('click', flipCamera);
 }
 
 if (zoomPreviewMicToggle) {
