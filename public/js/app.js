@@ -3617,82 +3617,50 @@ async function ensureMediaForCall(withVideo = true) {
 }
 
 async function flipCamera() {
-  if (!state.localVideoTrack || state.isCamOff) {
+  if (!state.localVideoTrack) {
     showVideoToast('📷 Turn on camera first to flip');
     return;
   }
-
-  const prevFacing = state.currentFacingMode || 'user';
-  const nextFacing = prevFacing === 'user' ? 'environment' : 'user';
-  const label = nextFacing === 'user' ? 'Front' : 'Back';
-  const prevDeviceId = state.localVideoTrack.getSettings ? state.localVideoTrack.getSettings().deviceId : null;
-
+  state.currentFacingMode = (state.currentFacingMode === 'user') ? 'environment' : 'user';
+  const label = state.currentFacingMode === 'user' ? 'Front' : 'Back';
   showVideoToast(`🔄 Switching to ${label} Camera...`);
-
-  // Mobile hardware (iOS & Android) cannot hold two cameras open simultaneously.
-  // Release the active camera track BEFORE requesting the opposite camera.
-  try { state.localVideoTrack.stop(); } catch (e) {}
 
   let newStream = null;
   try {
     newStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { exact: nextFacing } },
+      video: { facingMode: { exact: state.currentFacingMode } },
     });
   } catch (e1) {
     try {
       newStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: nextFacing },
+        video: { facingMode: state.currentFacingMode },
       });
     } catch (e2) {
-      // Fallback: cycle through enumerated videoinput devices by deviceId
-      try {
-        const devices = await navigator.mediaDevices.enumerateDevices();
-        const cams = devices.filter(d => d.kind === 'videoinput');
-        const otherCam = cams.find(d => d.deviceId && d.deviceId !== prevDeviceId) || cams[0];
-        if (otherCam && otherCam.deviceId) {
-          newStream = await navigator.mediaDevices.getUserMedia({
-            video: { deviceId: { exact: otherCam.deviceId } },
-          });
-        }
-      } catch (e3) {
-        console.warn('Could not flip camera:', e3);
-      }
-    }
-  }
-
-  // If switching failed, re-acquire the previous camera so video isn't lost
-  if (!newStream) {
-    showVideoToast('⚠️ Could not switch camera (device may have only 1 camera)');
-    try {
-      newStream = await navigator.mediaDevices.getUserMedia({
-        video: prevDeviceId ? { deviceId: { exact: prevDeviceId } } : { facingMode: prevFacing },
-      });
-    } catch (_) {
+      console.warn('Could not flip camera:', e2);
+      showVideoToast('⚠️ Could not switch camera (device has only 1 camera)');
       return;
     }
-    state.currentFacingMode = prevFacing;
-  } else {
-    state.currentFacingMode = nextFacing;
   }
 
-  const newTrack = newStream.getVideoTracks()[0];
-  if (newTrack) {
-    state.localVideoTrack = newTrack;
-    state.localVideoStream = newStream;
-    if (state.localStream) {
+  if (newStream) {
+    const newTrack = newStream.getVideoTracks()[0];
+    if (newTrack) {
+      if (state.localVideoTrack) {
+        try { state.localVideoTrack.stop(); } catch (e) {}
+      }
+      state.localVideoTrack = newTrack;
+      state.localVideoStream = newStream;
       state.localStream.getVideoTracks().forEach(t => state.localStream.removeTrack(t));
       state.localStream.addTrack(newTrack);
-    }
-    newTrack.enabled = !state.isCamOff;
+      newTrack.enabled = !state.isCamOff;
 
-    if (zoomPreviewVideo) {
-      zoomPreviewVideo.srcObject = newStream;
-      zoomPreviewVideo.play().catch(() => {});
-    }
+      if (zoomPreviewVideo) {
+        zoomPreviewVideo.srcObject = newStream;
+        zoomPreviewVideo.play().catch(() => {});
+      }
 
-    syncAllPeerConnections();
-    renderZoomGrid();
-    if (state.currentFacingMode === nextFacing) {
+      syncAllPeerConnections();
+      renderZoomGrid();
       showVideoToast(`📹 Switched to ${label} Camera`);
     }
   }
@@ -3775,37 +3743,14 @@ async function toggleScreenShare() {
 
 async function startScreenShare() {
   try {
-    let stream = null;
-    let isCanvasFallback = false;
-
-    if (navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function') {
-      try {
-        // Use { video: true } without desktop-only cursor constraints so Android Chrome / mobile browsers succeed
-        stream = await navigator.mediaDevices.getDisplayMedia({
-          video: true,
-          audio: false,
-        });
-      } catch (displayErr) {
-        // User explicitly cancelled the OS picker
-        if (displayErr && (displayErr.name === 'NotAllowedError' || displayErr.name === 'AbortError')) {
-          throw displayErr;
-        }
-        // Browser threw NotSupportedError / TypeError -> fall through to canvas share
-        console.warn('getDisplayMedia unsupported on this mobile browser:', displayErr);
-      }
-    }
-
-    // Fallback for mobile browsers (e.g. iOS Safari) where OS screen capture is unavailable
-    if (!stream && typeof canvas !== 'undefined' && canvas && typeof canvas.captureStream === 'function') {
-      stream = canvas.captureStream(30);
-      isCanvasFallback = true;
-    }
-
-    if (!stream) {
-      showVideoToast('⚠️ Screen sharing requires HTTPS and a supported mobile browser.');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+      showVideoToast('⚠️ Screen sharing is not supported on this mobile device. Use laptop or PC.');
       return;
     }
-
+    const stream = await navigator.mediaDevices.getDisplayMedia({
+      video: { cursor: 'always' },
+      audio: false,
+    });
     state.localScreenStream = stream;
     state.localScreenTrack = stream.getVideoTracks()[0];
     state.isScreenSharing = true;
@@ -3819,9 +3764,7 @@ async function startScreenShare() {
     syncAllPeerConnections();
     updateScreenShareUI(true);
     renderZoomGrid();
-    showVideoToast(isCanvasFallback
-      ? '🎨 Mobile OS screen share unavailable — sharing live Whiteboard'
-      : '🖥️ Screen sharing started');
+    showVideoToast('🖥️ Screen sharing started');
   } catch (err) {
     console.warn('Screen share cancelled or failed:', err);
     state.isScreenSharing = false;
