@@ -2475,7 +2475,18 @@ function showIntro() {
   }
 }
 
-function showSignIn() {
+if (!history.state) {
+  history.replaceState({ screen: 'intro' }, '', location.pathname + location.search);
+}
+
+function showSignIn(pushHistory = true) {
+  if (pushHistory && (!history.state || history.state.screen !== 'signin')) {
+    if (!history.state || history.state.screen === 'intro') {
+      history.replaceState({ screen: 'intro' }, '', location.pathname + location.search);
+    }
+    history.pushState({ screen: 'signin' }, '', location.pathname + location.search);
+  }
+
   if (cineticMenuOverlay) cineticMenuOverlay.classList.add('hidden');
   if (introScreen) introScreen.classList.add('hidden');
   boardScreen.classList.add('hidden');
@@ -2541,13 +2552,16 @@ function leaveWorkspaceToSignIn() {
 
   setMoreMenuOpen(false);
   setSharePopoverOpen(false);
-  showSignIn();
+  showSignIn(false);
 }
 
 window.addEventListener('popstate', () => {
   if (boardScreen && !boardScreen.classList.contains('hidden')) {
     leaveWorkspaceToSignIn();
     history.replaceState({ screen: 'signin' }, '', location.pathname + location.search);
+  } else if (joinScreen && !joinScreen.classList.contains('hidden')) {
+    showIntro();
+    history.replaceState({ screen: 'intro' }, '', location.pathname + location.search);
   }
 });
 
