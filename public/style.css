@@ -4735,7 +4735,6 @@ kbd {
 
 .intro-col-card {
   will-change: transform, opacity;
-  transform-style: preserve-3d;
 }
 
 .intro-col-card {

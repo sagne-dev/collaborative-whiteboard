@@ -2677,7 +2677,7 @@ function initIntroGsapAnimations() {
     }
   }
 
-  // Scroll-triggered entrance per feature page (#intro-page-2, #intro-page-3)
+  // Scroll-triggered reveal per feature page (#intro-page-2, #intro-page-3)
   document.querySelectorAll('.intro-page-tools').forEach((section) => {
     const heading = section.querySelector('.intro-page2-heading');
     const cards = section.querySelectorAll('.intro-col-card');
@@ -2685,14 +2685,14 @@ function initIntroGsapAnimations() {
 
     if (heading && stPlugin) {
       gsapLib.from(heading, {
-        y: 28,
+        y: 20,
         opacity: 0,
-        duration: 0.75,
-        ease: 'power3.out',
+        duration: 0.85,
+        ease: 'power2.out',
         clearProps: 'transform,opacity',
         scrollTrigger: {
           trigger: section,
-          start: 'top 82%',
+          start: 'top 84%',
           once: true,
         },
       });
@@ -2700,16 +2700,16 @@ function initIntroGsapAnimations() {
 
     if (cards.length && stPlugin) {
       gsapLib.from(cards, {
-        y: 44,
+        y: 24,
+        scale: 0.96,
         opacity: 0,
-        scale: 0.97,
-        duration: 0.8,
+        duration: 0.9,
         stagger: 0.14,
         ease: 'power3.out',
         clearProps: 'transform,opacity',
         scrollTrigger: {
           trigger: section,
-          start: 'top 76%',
+          start: 'top 78%',
           once: true,
         },
       });
@@ -2717,88 +2717,55 @@ function initIntroGsapAnimations() {
 
     if (footer && stPlugin) {
       gsapLib.from(footer, {
-        y: 22,
+        y: 16,
         opacity: 0,
-        duration: 0.65,
+        duration: 0.75,
         delay: 0.15,
         ease: 'power2.out',
         clearProps: 'transform,opacity',
         scrollTrigger: {
           trigger: section,
-          start: 'top 65%',
+          start: 'top 68%',
           once: true,
         },
       });
     }
   });
 
-  // Interactive 3D tilt + subtle parallax on feature cards (pointer devices)
+  // Subtle, refined hover pop-out on feature cards (pointer devices)
   const canHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  document.querySelectorAll('.intro-col-card').forEach((card) => {
-    const numEl = card.querySelector('.intro-col-num');
-    const titleEl = card.querySelector('.intro-col-title');
-
-    if (canHover) {
-      card.addEventListener('mousemove', (e) => {
-        const rect = card.getBoundingClientRect();
-        const nx = (e.clientX - rect.left) / rect.width - 0.5;
-        const ny = (e.clientY - rect.top) / rect.height - 0.5;
-
+  if (canHover) {
+    document.querySelectorAll('.intro-col-card').forEach((card) => {
+      card.addEventListener('mouseenter', () => {
         gsapLib.to(card, {
-          rotateY: nx * 7,
-          rotateX: -ny * 7,
           y: -4,
-          transformPerspective: 900,
+          scale: 1.01,
           duration: 0.35,
           ease: 'power2.out',
           overwrite: 'auto',
         });
-
-        if (numEl) {
-          gsapLib.to(numEl, { x: nx * 8, y: ny * 6, duration: 0.35, ease: 'power2.out', overwrite: 'auto' });
-        }
-        if (titleEl) {
-          gsapLib.to(titleEl, { x: nx * 5, y: ny * 4, duration: 0.35, ease: 'power2.out', overwrite: 'auto' });
-        }
       });
 
       card.addEventListener('mouseleave', () => {
         gsapLib.to(card, {
-          rotateX: 0,
-          rotateY: 0,
           y: 0,
-          duration: 0.55,
-          ease: 'power3.out',
+          scale: 1,
+          duration: 0.4,
+          ease: 'power2.out',
           overwrite: 'auto',
         });
-        if (numEl) {
-          gsapLib.to(numEl, { x: 0, y: 0, duration: 0.5, ease: 'power3.out', overwrite: 'auto' });
-        }
-        if (titleEl) {
-          gsapLib.to(titleEl, { x: 0, y: 0, duration: 0.5, ease: 'power3.out', overwrite: 'auto' });
-        }
       });
-    }
-
-    card.addEventListener('click', () => {
-      gsapLib.fromTo(
-        card,
-        { scale: 0.985 },
-        { scale: 1, duration: 0.38, ease: 'back.out(2)', overwrite: 'auto' }
-      );
     });
-  });
+  }
 
-  // Interactive hover micro-animation on Continue to Sign In button
+  // Subtle hover micro-animation on Continue to Sign In button
   document.querySelectorAll('.intro-launch-btn').forEach((btn) => {
     const arrow = btn.querySelector('.intro-btn-arrow');
     btn.addEventListener('mouseenter', () => {
-      gsapLib.to(btn, { scale: 1.03, duration: 0.25, ease: 'power2.out' });
-      if (arrow) gsapLib.to(arrow, { x: 5, duration: 0.25, ease: 'power2.out' });
+      if (arrow) gsapLib.to(arrow, { x: 4, duration: 0.25, ease: 'power2.out' });
     });
     btn.addEventListener('mouseleave', () => {
-      gsapLib.to(btn, { scale: 1, duration: 0.3, ease: 'power2.out' });
-      if (arrow) gsapLib.to(arrow, { x: 0, duration: 0.3, ease: 'power2.out' });
+      if (arrow) gsapLib.to(arrow, { x: 0, duration: 0.25, ease: 'power2.out' });
     });
   });
 }
