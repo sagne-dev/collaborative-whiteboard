@@ -208,24 +208,24 @@
       </main>
     </section>
 
-    <!-- ── DEDICATED 4-PAGE FEATURE SHOWCASE (Futuristic Split-Screen Layout) ── -->
-    <section id="intro-page-2" class="intro-page-section hx-showcase" aria-label="CollabSpace Core Features">
-      <!-- Top Architectural Navigation Bar -->
+    <!-- ── DEDICATED 4-PAGE FEATURE SHOWCASE (Scrollable Split-Screen Pages) ── -->
+    <div id="intro-page-2" class="hx-showcase-stack" aria-label="CollabSpace Core Features">
+      <!-- Sticky Architectural Navigation Bar -->
       <header class="hx-topbar">
         <nav class="hx-nav" aria-label="Feature Pages">
-          <button type="button" class="hx-nav-item active" data-hx-target="0">
+          <button type="button" class="hx-nav-item active" data-hx-target="whiteboard">
             <span class="hx-nav-dot" aria-hidden="true"></span>
             <span>WHITEBOARD</span>
           </button>
-          <button type="button" class="hx-nav-item" data-hx-target="1">
+          <button type="button" class="hx-nav-item" data-hx-target="aiworkspace">
             <span class="hx-nav-dot" aria-hidden="true"></span>
             <span>AI WORKSPACE</span>
           </button>
-          <button type="button" class="hx-nav-item" data-hx-target="2">
+          <button type="button" class="hx-nav-item" data-hx-target="watchparty">
             <span class="hx-nav-dot" aria-hidden="true"></span>
             <span>WATCH PARTY</span>
           </button>
-          <button type="button" class="hx-nav-item" data-hx-target="3">
+          <button type="button" class="hx-nav-item" data-hx-target="videocall">
             <span class="hx-nav-dot" aria-hidden="true"></span>
             <span>VIDEO CALLING</span>
           </button>
@@ -239,162 +239,166 @@
         </div>
       </header>
 
-      <!-- 4 Dedicated Feature Pages Container -->
-      <div class="hx-pages-stage">
-
-        <!-- PAGE 1: COLLABORATIVE WHITEBOARD -->
-        <article class="hx-feature-page active" data-feature-page="whiteboard" data-hx-index="0" aria-hidden="false">
-          <div class="hx-split-grid">
-            <div class="hx-visual-pane">
-              <img class="hx-visual-img" src="assets/whiteboard.jpg" alt="Collaborative Whiteboard workspace" loading="eager" />
-              <div class="hx-visual-vignette" aria-hidden="true"></div>
-            </div>
-            <div class="hx-info-pane">
-              <div class="hx-title-block">
-                <span class="hx-page-kicker">01 / 04 · CORE MODULE</span>
-                <h2 class="hx-feature-title">COLLABORATIVE WHITEBOARD</h2>
-              </div>
-              <div class="hx-body-block">
-                <p class="hx-description">
-                  AN INFINITE, REAL-TIME MULTI-USER CANVAS ENGINEERED FOR INSTANT VISUAL THINKING. SKETCH WIREFRAMES, DIAGRAM ARCHITECTURES, AND BRAINSTORM TOGETHER WITH ZERO LATENCY.
-                </p>
-                <p class="hx-description">
-                  BUILT WITH PRESSURE-SENSITIVE PENS, GEOMETRIC SHAPES, LASER POINTERS, FULL UNDO/REDO HISTORY, AND LIVE MULTIPLAYER CURSORS SO EVERY PARTICIPANT STAYS IN SYNC.
-                </p>
-              </div>
-              <div class="hx-meta-grid">
-                <div class="hx-meta-cell">
-                  <span class="hx-meta-label">ENGINE</span>
-                  <span class="hx-meta-value">INFINITE CANVAS · WEBSOCKET SYNC</span>
-                </div>
-                <div class="hx-meta-cell">
-                  <span class="hx-meta-label">CAPABILITIES</span>
-                  <span class="hx-meta-value">PENS, SHAPES, LASER, LIVE CURSORS</span>
-                </div>
-              </div>
+      <!-- PAGE 1: COLLABORATIVE WHITEBOARD -->
+      <section class="intro-page-section hx-feature-page" data-feature-page="whiteboard" aria-label="Collaborative Whiteboard">
+        <div class="hx-split-grid">
+          <div class="hx-visual-pane">
+            <img class="hx-visual-img" src="assets/whiteboard.jpg" alt="Collaborative Whiteboard workspace" loading="eager" />
+            <div class="hx-visual-vignette" aria-hidden="true"></div>
+            <div class="hx-indicators" aria-label="Feature Page Indicator">
+              <button type="button" class="hx-indicator active" data-hx-target="whiteboard" aria-label="Collaborative Whiteboard"></button>
+              <button type="button" class="hx-indicator" data-hx-target="aiworkspace" aria-label="AI Workspace"></button>
+              <button type="button" class="hx-indicator" data-hx-target="watchparty" aria-label="Watch Party"></button>
+              <button type="button" class="hx-indicator" data-hx-target="videocall" aria-label="Video Calling"></button>
             </div>
           </div>
-        </article>
-
-        <!-- PAGE 2: AI WORKSPACE -->
-        <article class="hx-feature-page" data-feature-page="aiworkspace" data-hx-index="1" aria-hidden="true">
-          <div class="hx-split-grid">
-            <div class="hx-visual-pane">
-              <img class="hx-visual-img" src="assets/ai-workshop.jpg" alt="AI Workspace neural visualization" loading="lazy" />
-              <div class="hx-visual-vignette" aria-hidden="true"></div>
+          <div class="hx-info-pane">
+            <div class="hx-title-block">
+              <span class="hx-page-kicker">01 / 04 · CORE MODULE</span>
+              <h2 class="hx-feature-title">COLLABORATIVE WHITEBOARD</h2>
             </div>
-            <div class="hx-info-pane">
-              <div class="hx-title-block">
-                <span class="hx-page-kicker">02 / 04 · INTELLIGENCE</span>
-                <h2 class="hx-feature-title">AI WORKSPACE</h2>
+            <div class="hx-body-block">
+              <p class="hx-description">
+                AN INFINITE, REAL-TIME MULTI-USER CANVAS ENGINEERED FOR INSTANT VISUAL THINKING. SKETCH WIREFRAMES, DIAGRAM ARCHITECTURES, AND BRAINSTORM TOGETHER WITH ZERO LATENCY.
+              </p>
+              <p class="hx-description">
+                BUILT WITH PRESSURE-SENSITIVE PENS, GEOMETRIC SHAPES, LASER POINTERS, FULL UNDO/REDO HISTORY, AND LIVE MULTIPLAYER CURSORS SO EVERY PARTICIPANT STAYS IN SYNC.
+              </p>
+            </div>
+            <div class="hx-meta-grid">
+              <div class="hx-meta-cell">
+                <span class="hx-meta-label">ENGINE</span>
+                <span class="hx-meta-value">INFINITE CANVAS · WEBSOCKET SYNC</span>
               </div>
-              <div class="hx-body-block">
-                <p class="hx-description">
-                  A SHARED ARTIFICIAL INTELLIGENCE COMMAND CENTER BUILT DIRECTLY INTO YOUR ROOM. BRAINSTORM CONCEPTS, GENERATE PRODUCTION CODE, AND SOLVE COMPLEX PROBLEMS TOGETHER IN REAL TIME.
-                </p>
-                <p class="hx-description">
-                  TRANSFORM HAND-DRAWN WHITEBOARD SKETCHES INTO INTERACTIVE 3D MODELS, PLOT MATHEMATICAL GRAPHS INSTANTLY, AND SYNC EVERY AI RESPONSE ACROSS ALL CONNECTED TEAMMATES.
-                </p>
-              </div>
-              <div class="hx-meta-grid">
-                <div class="hx-meta-cell">
-                  <span class="hx-meta-label">MODALITIES</span>
-                  <span class="hx-meta-value">SHARED AI CHAT · 3D SKETCH · MATH GRAPH</span>
-                </div>
-                <div class="hx-meta-cell">
-                  <span class="hx-meta-label">SYNC MODE</span>
-                  <span class="hx-meta-value">LIVE MULTI-USER ROOM CONTEXT</span>
-                </div>
+              <div class="hx-meta-cell">
+                <span class="hx-meta-label">CAPABILITIES</span>
+                <span class="hx-meta-value">PENS, SHAPES, LASER, LIVE CURSORS</span>
               </div>
             </div>
-          </div>
-        </article>
-
-        <!-- PAGE 3: WATCH PARTY -->
-        <article class="hx-feature-page" data-feature-page="watchparty" data-hx-index="2" aria-hidden="true">
-          <div class="hx-split-grid">
-            <div class="hx-visual-pane">
-              <img class="hx-visual-img" src="assets/watchparty.jpg" alt="Synchronized Watch Party experience" loading="lazy" />
-              <div class="hx-visual-vignette" aria-hidden="true"></div>
-            </div>
-            <div class="hx-info-pane">
-              <div class="hx-title-block">
-                <span class="hx-page-kicker">03 / 04 · MEDIA SYNC</span>
-                <h2 class="hx-feature-title">WATCH PARTY</h2>
-              </div>
-              <div class="hx-body-block">
-                <p class="hx-description">
-                  STREAM MP4 VIDEOS OR YOUTUBE LINKS TOGETHER WITH MILLISECOND PLAYBACK SYNCHRONIZATION. EVERY PLAY, PAUSE, AND TIMELINE SEEK LOCKS IN UNISON FOR EVERYONE IN THE ROOM.
-                </p>
-                <p class="hx-description">
-                  DESIGNED FOR REMOTE MOVIE NIGHTS, DESIGN REVIEWS, AND LECTURE SESSIONS WITH INTEGRATED REAL-TIME ROOM CHAT AND INSTANT QUEUE CONTROL.
-                </p>
-              </div>
-              <div class="hx-meta-grid">
-                <div class="hx-meta-cell">
-                  <span class="hx-meta-label">SOURCES</span>
-                  <span class="hx-meta-value">YOUTUBE IFRAME · DIRECT MP4 STREAM</span>
-                </div>
-                <div class="hx-meta-cell">
-                  <span class="hx-meta-label">PRECISION</span>
-                  <span class="hx-meta-value">SUB-SECOND ROOM PLAYBACK LOCK</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <!-- PAGE 4: VIDEO CALLING -->
-        <article class="hx-feature-page" data-feature-page="videocall" data-hx-index="3" aria-hidden="true">
-          <div class="hx-split-grid">
-            <div class="hx-visual-pane">
-              <img class="hx-visual-img" src="assets/videocall.jpg" alt="HD Video and Voice Calling" loading="lazy" />
-              <div class="hx-visual-vignette" aria-hidden="true"></div>
-            </div>
-            <div class="hx-info-pane">
-              <div class="hx-title-block">
-                <span class="hx-page-kicker">04 / 04 · COMMUNICATION</span>
-                <h2 class="hx-feature-title">VIDEO CALLING</h2>
-              </div>
-              <div class="hx-body-block">
-                <p class="hx-description">
-                  CONNECT FACE-TO-FACE IN CRYSTAL-CLEAR HD VIDEO AND LOW-LATENCY AUDIO WITHOUT LEAVING YOUR WORKSPACE. POWERED BY A DYNAMIC SFU GRID THAT ADAPTS TO EVERY PARTICIPANT.
-                </p>
-                <p class="hx-description">
-                  FEATURES ONE-CLICK SCREEN SHARING, ACTIVE SPEAKER DETECTION, INSTANT MIC/CAMERA TOGGLES, AND SEAMLESS SWITCHING BETWEEN CANVAS, MEDIA, AND CALL VIEWS.
-                </p>
-              </div>
-              <div class="hx-meta-grid">
-                <div class="hx-meta-cell">
-                  <span class="hx-meta-label">ARCHITECTURE</span>
-                  <span class="hx-meta-value">DYNAMIC SFU GRID · SCREEN SHARE</span>
-                </div>
-                <div class="hx-meta-cell">
-                  <span class="hx-meta-label">EXPERIENCE</span>
-                  <span class="hx-meta-value">HD VIDEO · ACTIVE SPEAKER FOCUS</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <!-- Bottom-Left Carousel Indicator & Bottom-Right Prev/Next Controls -->
-        <div class="hx-bottom-controls">
-          <div class="hx-indicators" role="tablist" aria-label="Feature Page Indicators">
-            <button type="button" class="hx-indicator active" data-hx-target="0" aria-label="Page 1: Collaborative Whiteboard"></button>
-            <button type="button" class="hx-indicator" data-hx-target="1" aria-label="Page 2: AI Workspace"></button>
-            <button type="button" class="hx-indicator" data-hx-target="2" aria-label="Page 3: Watch Party"></button>
-            <button type="button" class="hx-indicator" data-hx-target="3" aria-label="Page 4: Video Calling"></button>
-          </div>
-          <div class="hx-pager">
-            <button type="button" id="hx-prev-btn" class="hx-pager-btn" aria-label="Previous Feature">‹ PREV</button>
-            <span id="hx-pager-count" class="hx-pager-count">01 / 04</span>
-            <button type="button" id="hx-next-btn" class="hx-pager-btn" aria-label="Next Feature">NEXT ›</button>
           </div>
         </div>
+      </section>
 
-      </div>
-    </section>
+      <!-- PAGE 2: AI WORKSPACE -->
+      <section class="intro-page-section hx-feature-page" data-feature-page="aiworkspace" aria-label="AI Workspace">
+        <div class="hx-split-grid">
+          <div class="hx-visual-pane">
+            <img class="hx-visual-img" src="assets/ai-workshop.jpg" alt="AI Workspace neural visualization" loading="lazy" />
+            <div class="hx-visual-vignette" aria-hidden="true"></div>
+            <div class="hx-indicators" aria-label="Feature Page Indicator">
+              <button type="button" class="hx-indicator" data-hx-target="whiteboard" aria-label="Collaborative Whiteboard"></button>
+              <button type="button" class="hx-indicator active" data-hx-target="aiworkspace" aria-label="AI Workspace"></button>
+              <button type="button" class="hx-indicator" data-hx-target="watchparty" aria-label="Watch Party"></button>
+              <button type="button" class="hx-indicator" data-hx-target="videocall" aria-label="Video Calling"></button>
+            </div>
+          </div>
+          <div class="hx-info-pane">
+            <div class="hx-title-block">
+              <span class="hx-page-kicker">02 / 04 · INTELLIGENCE</span>
+              <h2 class="hx-feature-title">AI WORKSPACE</h2>
+            </div>
+            <div class="hx-body-block">
+              <p class="hx-description">
+                A SHARED ARTIFICIAL INTELLIGENCE COMMAND CENTER BUILT DIRECTLY INTO YOUR ROOM. BRAINSTORM CONCEPTS, GENERATE PRODUCTION CODE, AND SOLVE COMPLEX PROBLEMS TOGETHER IN REAL TIME.
+              </p>
+              <p class="hx-description">
+                TRANSFORM HAND-DRAWN WHITEBOARD SKETCHES INTO INTERACTIVE 3D MODELS, PLOT MATHEMATICAL GRAPHS INSTANTLY, AND SYNC EVERY AI RESPONSE ACROSS ALL CONNECTED TEAMMATES.
+              </p>
+            </div>
+            <div class="hx-meta-grid">
+              <div class="hx-meta-cell">
+                <span class="hx-meta-label">MODALITIES</span>
+                <span class="hx-meta-value">SHARED AI CHAT · 3D SKETCH · MATH GRAPH</span>
+              </div>
+              <div class="hx-meta-cell">
+                <span class="hx-meta-label">SYNC MODE</span>
+                <span class="hx-meta-value">LIVE MULTI-USER ROOM CONTEXT</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 3: WATCH PARTY -->
+      <section class="intro-page-section hx-feature-page" data-feature-page="watchparty" aria-label="Watch Party">
+        <div class="hx-split-grid">
+          <div class="hx-visual-pane">
+            <img class="hx-visual-img" src="assets/watchparty.jpg" alt="Synchronized Watch Party experience" loading="lazy" />
+            <div class="hx-visual-vignette" aria-hidden="true"></div>
+            <div class="hx-indicators" aria-label="Feature Page Indicator">
+              <button type="button" class="hx-indicator" data-hx-target="whiteboard" aria-label="Collaborative Whiteboard"></button>
+              <button type="button" class="hx-indicator" data-hx-target="aiworkspace" aria-label="AI Workspace"></button>
+              <button type="button" class="hx-indicator active" data-hx-target="watchparty" aria-label="Watch Party"></button>
+              <button type="button" class="hx-indicator" data-hx-target="videocall" aria-label="Video Calling"></button>
+            </div>
+          </div>
+          <div class="hx-info-pane">
+            <div class="hx-title-block">
+              <span class="hx-page-kicker">03 / 04 · MEDIA SYNC</span>
+              <h2 class="hx-feature-title">WATCH PARTY</h2>
+            </div>
+            <div class="hx-body-block">
+              <p class="hx-description">
+                STREAM MP4 VIDEOS OR YOUTUBE LINKS TOGETHER WITH MILLISECOND PLAYBACK SYNCHRONIZATION. EVERY PLAY, PAUSE, AND TIMELINE SEEK LOCKS IN UNISON FOR EVERYONE IN THE ROOM.
+              </p>
+              <p class="hx-description">
+                DESIGNED FOR REMOTE MOVIE NIGHTS, DESIGN REVIEWS, AND LECTURE SESSIONS WITH INTEGRATED REAL-TIME ROOM CHAT AND INSTANT QUEUE CONTROL.
+              </p>
+            </div>
+            <div class="hx-meta-grid">
+              <div class="hx-meta-cell">
+                <span class="hx-meta-label">SOURCES</span>
+                <span class="hx-meta-value">YOUTUBE IFRAME · DIRECT MP4 STREAM</span>
+              </div>
+              <div class="hx-meta-cell">
+                <span class="hx-meta-label">PRECISION</span>
+                <span class="hx-meta-value">SUB-SECOND ROOM PLAYBACK LOCK</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 4: VIDEO CALLING -->
+      <section class="intro-page-section hx-feature-page" data-feature-page="videocall" aria-label="Video Calling">
+        <div class="hx-split-grid">
+          <div class="hx-visual-pane">
+            <img class="hx-visual-img" src="assets/videocall.jpg" alt="HD Video and Voice Calling" loading="lazy" />
+            <div class="hx-visual-vignette" aria-hidden="true"></div>
+            <div class="hx-indicators" aria-label="Feature Page Indicator">
+              <button type="button" class="hx-indicator" data-hx-target="whiteboard" aria-label="Collaborative Whiteboard"></button>
+              <button type="button" class="hx-indicator" data-hx-target="aiworkspace" aria-label="AI Workspace"></button>
+              <button type="button" class="hx-indicator" data-hx-target="watchparty" aria-label="Watch Party"></button>
+              <button type="button" class="hx-indicator active" data-hx-target="videocall" aria-label="Video Calling"></button>
+            </div>
+          </div>
+          <div class="hx-info-pane">
+            <div class="hx-title-block">
+              <span class="hx-page-kicker">04 / 04 · COMMUNICATION</span>
+              <h2 class="hx-feature-title">VIDEO CALLING</h2>
+            </div>
+            <div class="hx-body-block">
+              <p class="hx-description">
+                CONNECT FACE-TO-FACE IN CRYSTAL-CLEAR HD VIDEO AND LOW-LATENCY AUDIO WITHOUT LEAVING YOUR WORKSPACE. POWERED BY A DYNAMIC SFU GRID THAT ADAPTS TO EVERY PARTICIPANT.
+              </p>
+              <p class="hx-description">
+                FEATURES ONE-CLICK SCREEN SHARING, ACTIVE SPEAKER DETECTION, INSTANT MIC/CAMERA TOGGLES, AND SEAMLESS SWITCHING BETWEEN CANVAS, MEDIA, AND CALL VIEWS.
+              </p>
+            </div>
+            <div class="hx-meta-grid">
+              <div class="hx-meta-cell">
+                <span class="hx-meta-label">ARCHITECTURE</span>
+                <span class="hx-meta-value">DYNAMIC SFU GRID · SCREEN SHARE</span>
+              </div>
+              <div class="hx-meta-cell">
+                <span class="hx-meta-label">EXPERIENCE</span>
+                <span class="hx-meta-value">HD VIDEO · ACTIVE SPEAKER FOCUS</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
 
   </div>
 

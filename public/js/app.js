@@ -2652,102 +2652,109 @@ if (navLinkVideoCall) {
   });
 }
 
-// Dedicated 4-Page Futuristic Feature Showcase Controller + GSAP Transitions
+// Dedicated 4-Page Scrollable Feature Showcase Controller + GSAP ScrollTrigger Reveals
 function initFeatureShowcasePages() {
   const pages = Array.from(document.querySelectorAll('.hx-feature-page'));
   const navItems = Array.from(document.querySelectorAll('.hx-nav-item'));
   const indicators = Array.from(document.querySelectorAll('.hx-indicator'));
-  const prevBtn = document.getElementById('hx-prev-btn');
-  const nextBtn = document.getElementById('hx-next-btn');
-  const pagerCount = document.getElementById('hx-pager-count');
   const backHeroBtn = document.getElementById('hx-back-hero-btn');
   const gsapLib = window.gsap;
+  const stPlugin = window.ScrollTrigger;
 
   if (!pages.length) return;
 
-  let currentIdx = 0;
-
-  function goToFeaturePage(targetIdx, animate = true) {
-    const nextIdx = (targetIdx + pages.length) % pages.length;
-    if (nextIdx === currentIdx && animate) return;
-
-    const prevPage = pages[currentIdx];
-    const nextPage = pages[nextIdx];
-    currentIdx = nextIdx;
-
-    navItems.forEach((btn, i) => btn.classList.toggle('active', i === currentIdx));
-    indicators.forEach((dot, i) => dot.classList.toggle('active', i === currentIdx));
-    if (pagerCount) pagerCount.textContent = `0${currentIdx + 1} / 0${pages.length}`;
-
-    if (gsapLib && animate) {
-      if (prevPage && prevPage !== nextPage) {
-        gsapLib.to(prevPage, {
-          opacity: 0,
-          duration: 0.28,
-          ease: 'power2.out',
-          onComplete: () => {
-            prevPage.classList.remove('active');
-            prevPage.setAttribute('aria-hidden', 'true');
-          },
-        });
-      }
-
-      nextPage.classList.add('active');
-      nextPage.setAttribute('aria-hidden', 'false');
-
-      const img = nextPage.querySelector('.hx-visual-img');
-      const title = nextPage.querySelector('.hx-feature-title');
-      const body = nextPage.querySelector('.hx-body-block');
-      const meta = nextPage.querySelector('.hx-meta-grid');
-
-      gsapLib.fromTo(nextPage, { opacity: 0 }, { opacity: 1, duration: 0.38, ease: 'power2.out' });
-      if (img) gsapLib.fromTo(img, { scale: 1.05, opacity: 0.75 }, { scale: 1, opacity: 1, duration: 0.75, ease: 'power3.out', clearProps: 'transform' });
-      if (title) gsapLib.fromTo(title, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55, ease: 'power3.out', clearProps: 'transform,opacity' });
-      if (body) gsapLib.fromTo(body, { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55, delay: 0.08, ease: 'power2.out', clearProps: 'transform,opacity' });
-      if (meta) gsapLib.fromTo(meta, { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, delay: 0.14, ease: 'power2.out', clearProps: 'transform,opacity' });
-    } else {
-      pages.forEach((p, i) => {
-        p.classList.toggle('active', i === currentIdx);
-        p.setAttribute('aria-hidden', i === currentIdx ? 'false' : 'true');
-      });
+  function scrollToFeaturePage(featureKey) {
+    const targetPage = pages.find(p => p.getAttribute('data-feature-page') === featureKey);
+    if (targetPage) {
+      targetPage.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
 
   navItems.forEach((btn) => {
     btn.addEventListener('click', () => {
-      const idx = parseInt(btn.getAttribute('data-hx-target'), 10);
-      if (!Number.isNaN(idx)) goToFeaturePage(idx);
+      const key = btn.getAttribute('data-hx-target');
+      if (key) scrollToFeaturePage(key);
     });
   });
 
   indicators.forEach((dot) => {
     dot.addEventListener('click', () => {
-      const idx = parseInt(dot.getAttribute('data-hx-target'), 10);
-      if (!Number.isNaN(idx)) goToFeaturePage(idx);
+      const key = dot.getAttribute('data-hx-target');
+      if (key) scrollToFeaturePage(key);
     });
   });
 
-  prevBtn?.addEventListener('click', () => goToFeaturePage(currentIdx - 1));
-  nextBtn?.addEventListener('click', () => goToFeaturePage(currentIdx + 1));
   backHeroBtn?.addEventListener('click', () => introPage1?.scrollIntoView({ behavior: 'smooth' }));
 
-  // Expose helper so top-hero nav links jump directly to the matching dedicated feature page
-  window.goToCollabFeaturePage = (featureKey) => {
-    const map = { whiteboard: 0, aiworkspace: 1, watchparty: 2, videocall: 3 };
-    if (featureKey in map) goToFeaturePage(map[featureKey]);
-  };
+  window.goToCollabFeaturePage = scrollToFeaturePage;
 
-  // Scroll-triggered entrance for the showcase section
-  if (gsapLib && window.ScrollTrigger && introPage2) {
-    gsapLib.registerPlugin(window.ScrollTrigger);
-    if (introScreen) window.ScrollTrigger.defaults({ scroller: introScreen });
-    gsapLib.from(introPage2.querySelector('.hx-topbar'), {
-      y: -14,
-      opacity: 0,
-      duration: 0.6,
-      ease: 'power2.out',
-      clearProps: 'transform,opacity',
-      scrollTrigger: { trigger: introPage2, start: 'top 80%', once: true },
+  // Sync sticky top-bar active tab as user scrolls through each dedicated page
+  if (introScreen && 'IntersectionObserver' in window) {
+    const navObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          const activeKey = entry.target.getAttribute('data-feature-page');
+          navItems.forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-hx-target') === activeKey));
+        }
+      });
+    }, { root: introScreen, threshold: 0.45 });
+
+    pages.forEach(page => navObserver.observe(page));
+  }
+
+  // Smooth GSAP ScrollTrigger reveal for each dedicated page as user scrolls down
+  if (gsapLib && stPlugin) {
+    gsapLib.registerPlugin(stPlugin);
+    if (introScreen) stPlugin.defaults({ scroller: introScreen });
+
+    pages.forEach((page) => {
+      const img = page.querySelector('.hx-visual-img');
+      const title = page.querySelector('.hx-title-block');
+      const body = page.querySelector('.hx-body-block');
+      const meta = page.querySelector('.hx-meta-grid');
+
+      if (img) {
+        gsapLib.from(img, {
+          scale: 1.05,
+          opacity: 0.7,
+          duration: 0.9,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: { trigger: page, start: 'top 82%', once: true },
+        });
+      }
+      if (title) {
+        gsapLib.from(title, {
+          y: 22,
+          opacity: 0,
+          duration: 0.7,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: { trigger: page, start: 'top 80%', once: true },
+        });
+      }
+      if (body) {
+        gsapLib.from(body, {
+          y: 18,
+          opacity: 0,
+          duration: 0.75,
+          delay: 0.08,
+          ease: 'power2.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: { trigger: page, start: 'top 76%', once: true },
+        });
+      }
+      if (meta) {
+        gsapLib.from(meta, {
+          y: 14,
+          opacity: 0,
+          duration: 0.65,
+          delay: 0.14,
+          ease: 'power2.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: { trigger: page, start: 'top 72%', once: true },
+        });
+      }
     });
   }
 }
