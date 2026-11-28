@@ -2634,132 +2634,143 @@ if (heroCardTools) {
 if (navLinkWhiteboard) {
   navLinkWhiteboard.addEventListener('click', () => {
     introPage2?.scrollIntoView({ behavior: 'smooth' });
-    window.goToCollabFeaturePage?.('whiteboard');
+    const card = document.querySelector('.intro-col-card[data-card="whiteboard"]');
+    if (card) {
+      document.querySelectorAll('.intro-col-card').forEach(c => c.classList.remove('active-revealed'));
+      card.classList.add('active-revealed');
+    }
   });
 }
 
 if (navLinkWatchParty) {
   navLinkWatchParty.addEventListener('click', () => {
     introPage2?.scrollIntoView({ behavior: 'smooth' });
-    window.goToCollabFeaturePage?.('watchparty');
+    const card = document.querySelector('.intro-col-card[data-card="watchparty"]');
+    if (card) {
+      document.querySelectorAll('.intro-col-card').forEach(c => c.classList.remove('active-revealed'));
+      card.classList.add('active-revealed');
+    }
   });
 }
 
 if (navLinkVideoCall) {
   navLinkVideoCall.addEventListener('click', () => {
-    introPage2?.scrollIntoView({ behavior: 'smooth' });
-    window.goToCollabFeaturePage?.('videocall');
+    (introPage3 || introPage2)?.scrollIntoView({ behavior: 'smooth' });
+    const card = document.querySelector('.intro-col-card[data-card="videocall"]');
+    if (card) {
+      document.querySelectorAll('.intro-col-card').forEach(c => c.classList.remove('active-revealed'));
+      card.classList.add('active-revealed');
+    }
   });
 }
 
-// Dedicated 4-Page Scrollable Feature Showcase Controller + GSAP ScrollTrigger Reveals
-function initFeatureShowcasePages() {
-  const pages = Array.from(document.querySelectorAll('.hx-feature-page'));
-  const navItems = Array.from(document.querySelectorAll('.hx-nav-item'));
-  const indicators = Array.from(document.querySelectorAll('.hx-indicator'));
-  const backHeroBtn = document.getElementById('hx-back-hero-btn');
+// GSAP + ScrollTrigger animations & interactive micro-interactions for feature pages
+function initIntroGsapAnimations() {
+  if (typeof window.gsap === 'undefined') return;
   const gsapLib = window.gsap;
   const stPlugin = window.ScrollTrigger;
 
-  if (!pages.length) return;
-
-  function scrollToFeaturePage(featureKey) {
-    const targetPage = pages.find(p => p.getAttribute('data-feature-page') === featureKey);
-    if (targetPage) {
-      targetPage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (stPlugin) {
+    gsapLib.registerPlugin(stPlugin);
+    if (introScreen) {
+      stPlugin.defaults({ scroller: introScreen });
     }
   }
 
-  navItems.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const key = btn.getAttribute('data-hx-target');
-      if (key) scrollToFeaturePage(key);
-    });
-  });
+  // Scroll-triggered reveal per feature page (#intro-page-2, #intro-page-3)
+  document.querySelectorAll('.intro-page-tools').forEach((section) => {
+    const heading = section.querySelector('.intro-page2-heading');
+    const cards = section.querySelectorAll('.intro-col-card');
+    const footer = section.querySelector('.intro-page2-footer');
 
-  indicators.forEach((dot) => {
-    dot.addEventListener('click', () => {
-      const key = dot.getAttribute('data-hx-target');
-      if (key) scrollToFeaturePage(key);
-    });
-  });
-
-  backHeroBtn?.addEventListener('click', () => introPage1?.scrollIntoView({ behavior: 'smooth' }));
-
-  window.goToCollabFeaturePage = scrollToFeaturePage;
-
-  // Sync sticky top-bar active tab as user scrolls through each dedicated page
-  if (introScreen && 'IntersectionObserver' in window) {
-    const navObserver = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          const activeKey = entry.target.getAttribute('data-feature-page');
-          navItems.forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-hx-target') === activeKey));
-        }
+    if (heading && stPlugin) {
+      gsapLib.from(heading, {
+        y: 20,
+        opacity: 0,
+        duration: 0.85,
+        ease: 'power2.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: section,
+          start: 'top 84%',
+          once: true,
+        },
       });
-    }, { root: introScreen, threshold: 0.45 });
+    }
 
-    pages.forEach(page => navObserver.observe(page));
-  }
+    if (cards.length && stPlugin) {
+      gsapLib.from(cards, {
+        y: 24,
+        scale: 0.96,
+        opacity: 0,
+        duration: 0.9,
+        stagger: 0.14,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: section,
+          start: 'top 78%',
+          once: true,
+        },
+      });
+    }
 
-  // Smooth GSAP ScrollTrigger reveal for each dedicated page as user scrolls down
-  if (gsapLib && stPlugin) {
-    gsapLib.registerPlugin(stPlugin);
-    if (introScreen) stPlugin.defaults({ scroller: introScreen });
+    if (footer && stPlugin) {
+      gsapLib.from(footer, {
+        y: 16,
+        opacity: 0,
+        duration: 0.75,
+        delay: 0.15,
+        ease: 'power2.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: section,
+          start: 'top 68%',
+          once: true,
+        },
+      });
+    }
+  });
 
-    pages.forEach((page) => {
-      const img = page.querySelector('.hx-visual-img');
-      const title = page.querySelector('.hx-title-block');
-      const body = page.querySelector('.hx-body-block');
-      const meta = page.querySelector('.hx-meta-grid');
-
-      if (img) {
-        gsapLib.from(img, {
-          scale: 1.05,
-          opacity: 0.7,
-          duration: 0.9,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: { trigger: page, start: 'top 82%', once: true },
-        });
-      }
-      if (title) {
-        gsapLib.from(title, {
-          y: 22,
-          opacity: 0,
-          duration: 0.7,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: { trigger: page, start: 'top 80%', once: true },
-        });
-      }
-      if (body) {
-        gsapLib.from(body, {
-          y: 18,
-          opacity: 0,
-          duration: 0.75,
-          delay: 0.08,
+  // Subtle, refined hover pop-out on feature cards (pointer devices)
+  const canHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (canHover) {
+    document.querySelectorAll('.intro-col-card').forEach((card) => {
+      card.addEventListener('mouseenter', () => {
+        gsapLib.to(card, {
+          y: -4,
+          scale: 1.01,
+          duration: 0.35,
           ease: 'power2.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: { trigger: page, start: 'top 76%', once: true },
+          overwrite: 'auto',
         });
-      }
-      if (meta) {
-        gsapLib.from(meta, {
-          y: 14,
-          opacity: 0,
-          duration: 0.65,
-          delay: 0.14,
+      });
+
+      card.addEventListener('mouseleave', () => {
+        gsapLib.to(card, {
+          y: 0,
+          scale: 1,
+          duration: 0.4,
           ease: 'power2.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: { trigger: page, start: 'top 72%', once: true },
+          overwrite: 'auto',
         });
-      }
+      });
     });
   }
+
+  // Subtle hover micro-animation on Continue to Sign In button
+  document.querySelectorAll('.intro-launch-btn').forEach((btn) => {
+    const arrow = btn.querySelector('.intro-btn-arrow');
+    btn.addEventListener('mouseenter', () => {
+      if (arrow) gsapLib.to(arrow, { x: 4, duration: 0.25, ease: 'power2.out' });
+    });
+    btn.addEventListener('mouseleave', () => {
+      if (arrow) gsapLib.to(arrow, { x: 0, duration: 0.25, ease: 'power2.out' });
+    });
+  });
 }
 
-initFeatureShowcasePages();
+initIntroGsapAnimations();
 
 if (navLinkJoin) {
   navLinkJoin.addEventListener('click', showSignIn);
