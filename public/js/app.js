@@ -37,7 +37,6 @@ const introBackToPage1Btn = document.getElementById('intro-back-to-page1-btn');
 const introPage1        = document.getElementById('intro-page-1');
 const introPage2        = document.getElementById('intro-page-2');
 const introPage3        = document.getElementById('intro-page-3');
-const introToPage3Btn   = document.getElementById('intro-to-page3-btn');
 const introDots         = document.querySelectorAll('.intro-dot');
 const introColCards     = document.querySelectorAll('.intro-col-card');
 
@@ -2662,12 +2661,6 @@ if (navLinkVideoCall) {
       document.querySelectorAll('.intro-col-card').forEach(c => c.classList.remove('active-revealed'));
       card.classList.add('active-revealed');
     }
-  });
-}
-
-if (introToPage3Btn) {
-  introToPage3Btn.addEventListener('click', () => {
-    introPage3?.scrollIntoView({ behavior: 'smooth' });
   });
 }
 
