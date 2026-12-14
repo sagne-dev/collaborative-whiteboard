@@ -13,6 +13,19 @@
  *  4. Real-time drawing, CRDT-inspired strokes, undo/redo, presence, and remote cursors.
  */
 
+// ─── Workspace icon set (replaces emoji in call / watch controls) ────────────
+const WS_SVG = (d, size = 20) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const WS_ICONS = {
+  play: WS_SVG('<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>', 15),
+  pause: WS_SVG('<rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor"/>', 15),
+  mic: WS_SVG('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
+  micOff: WS_SVG('<path d="M3 3l18 18M9 9v2a3 3 0 0 0 5.1 2.1M15 9.3V6a3 3 0 0 0-5.7-1.3M19 11a7 7 0 0 1-1.2 3.9M5 11a7 7 0 0 0 10.6 6M12 18v3"/>'),
+  cam: WS_SVG('<rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/>'),
+  camOff: WS_SVG('<path d="M3 3l18 18M10.5 6h2.5a2.5 2.5 0 0 1 2.5 2.5v2l6-3.5v10l-1.5-.9M15.5 15.5a2.5 2.5 0 0 1-2.5 2.5H5a2.5 2.5 0 0 1-2.5-2.5v-7A2.5 2.5 0 0 1 5 6"/>'),
+  screen: WS_SVG('<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'),
+};
+window._wsIcons = WS_ICONS;
+
 // ─── DOM Elements ─────────────────────────────────────────────────────────────
 // Join Screen
 const joinScreen        = document.getElementById('join-screen');
@@ -255,7 +268,7 @@ function updateZoomChatButton(isOpen) {
   if (!zoomChatToggleBtn) return;
   const labelSpan = zoomChatToggleBtn.querySelector('span:not(.chat-badge)');
   if (labelSpan) {
-    labelSpan.textContent = isOpen ? 'Hide Chat' : 'Show Chat';
+    labelSpan.textContent = isOpen ? 'Hide chat' : 'Chat';
   }
   zoomChatToggleBtn.classList.toggle('active', isOpen);
   zoomChatToggleBtn.setAttribute('title', isOpen ? 'Hide Chat Sidebar' : 'Show Chat Sidebar');
@@ -337,17 +350,7 @@ window._appGetMode = () => state.currentMode;
 
 // ─── Canvas Resizing & Rendering ───────────────────────────────────────────────
 function resizeCanvas() {
-  const dpr = window.devicePixelRatio || 1;
-  const wrap = canvas.parentElement;
-  if (!wrap || wrap.clientWidth === 0 || wrap.clientHeight === 0) return;
-  const w = wrap.clientWidth;
-  const h = wrap.clientHeight;
-  canvas.width  = w * dpr;
-  canvas.height = h * dpr;
-  canvas.style.width  = w + 'px';
-  canvas.style.height = h + 'px';
-  ctx.scale(dpr, dpr);
-  redrawAll();
+  if (window.Board) window.Board.resize();
 }
 function handleViewportChange() {
   if (state.currentMode === 'whiteboard') {
@@ -362,120 +365,8 @@ window.addEventListener('orientationchange', () => {
   setTimeout(handleViewportChange, 150);
 });
 
-function renderStroke(stroke) {
-  if (stroke.type === 'sticky') {
-    ctx.save();
-    const x = stroke.x || (stroke.points && stroke.points[0] ? stroke.points[0][0] : 100);
-    const y = stroke.y || (stroke.points && stroke.points[0] ? stroke.points[0][1] : 100);
-    const w = stroke.w || 230;
-    const h = stroke.h || 140;
-
-    // Card shadow & background
-    ctx.fillStyle = stroke.bgColor || '#fef08a';
-    ctx.shadowColor = 'rgba(0,0,0,0.35)';
-    ctx.shadowBlur = 10;
-    ctx.shadowOffsetX = 2;
-    ctx.shadowOffsetY = 4;
-    ctx.beginPath();
-    if (typeof ctx.roundRect === 'function') {
-      ctx.roundRect(x, y, w, h, 8);
-    } else {
-      ctx.rect(x, y, w, h);
-    }
-    ctx.fill();
-
-    // Subtle header accent strip
-    ctx.shadowColor = 'transparent';
-    ctx.fillStyle = 'rgba(0,0,0,0.08)';
-    ctx.fillRect(x, y, w, 22);
-
-    // Title / author tag
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    ctx.font = 'bold 10px system-ui, -apple-system, sans-serif';
-    ctx.fillText('✨ AI WORKSPACE NOTE', x + 10, y + 15);
-
-    // Border
-    ctx.strokeStyle = 'rgba(0,0,0,0.18)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    // Body text word wrap
-    ctx.fillStyle = '#1e1e1e';
-    ctx.font = '12px system-ui, -apple-system, sans-serif';
-    const rawWords = (stroke.text || '').replace(/\r?\n/g, ' \n ').split(' ');
-    const lines = [];
-    let curLine = '';
-    for (const wd of rawWords) {
-      if (wd === '\n') {
-        lines.push(curLine);
-        curLine = '';
-        continue;
-      }
-      const test = curLine ? curLine + ' ' + wd : wd;
-      if (ctx.measureText(test).width > w - 24) {
-        lines.push(curLine);
-        curLine = wd;
-      } else {
-        curLine = test;
-      }
-    }
-    if (curLine) lines.push(curLine);
-
-    let textY = y + 42;
-    for (let li = 0; li < Math.min(lines.length, 6); li++) {
-      ctx.fillText(lines[li] || '', x + 12, textY);
-      textY += 16;
-    }
-    ctx.restore();
-    return;
-  }
-
-  const pts = stroke.points;
-  if (!pts || pts.length < 1) return;
-  const isLight = document.body.classList.contains('light-theme') || 
-                  document.documentElement.getAttribute('data-theme') === 'light';
-  let strokeColor = stroke.color;
-  if (isLight && (strokeColor === '#ffffff' || strokeColor === '#fff')) {
-    strokeColor = '#000000';
-  } else if (!isLight && (strokeColor === '#000000' || strokeColor === '#000')) {
-    strokeColor = '#ffffff';
-  }
-  ctx.save();
-  ctx.strokeStyle = strokeColor;
-  ctx.lineWidth   = stroke.width;
-  ctx.lineCap     = 'round';
-  ctx.lineJoin    = 'round';
-  ctx.beginPath();
-  if (pts.length === 1) {
-    ctx.arc(pts[0][0], pts[0][1], stroke.width / 2, 0, Math.PI * 2);
-    ctx.fillStyle = strokeColor;
-    ctx.fill();
-  } else {
-    ctx.moveTo(pts[0][0], pts[0][1]);
-    for (let i = 1; i < pts.length; i++) {
-      const prev = pts[i - 1];
-      const curr = pts[i];
-      const mx = (prev[0] + curr[0]) / 2;
-      const my = (prev[1] + curr[1]) / 2;
-      ctx.quadraticCurveTo(prev[0], prev[1], mx, my);
-    }
-    ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
 function redrawAll() {
-  const dpr = window.devicePixelRatio || 1;
-  ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
-
-  const sorted = [...state.strokes.values()]
-    .filter(s => !state.deleted.has(s.id))
-    .sort((a, b) => a.ts - b.ts);
-
-  for (const s of sorted) renderStroke(s);
-
-  if (state.currentStroke) renderStroke(state.currentStroke);
+  if (window.Board) window.Board.render();
   state.dirty = false;
 }
 
@@ -554,6 +445,7 @@ function wsSend(obj) {
 
 // Expose internals for AI features module & AI Workspace
 window._appWs = () => state.ws;
+window._appBoardBridge = { state, send: (obj) => wsSend(obj) };
 window._appSetTool = (tool) => { activateTool(tool); };
 window._appGetActiveTool = () => state.tool;
 window._appGetStrokes = () => [...state.strokes.values()].filter(s => !state.deleted.has(s.id));
@@ -567,16 +459,14 @@ window._appGetUsers = () => [...state.userMap.values()];
 window._appInsertStickyNote = function(text, x, y, color = '#fef08a') {
   if (!text) return null;
   const id = 'note_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-  const dpr = window.devicePixelRatio || 1;
-  const canvasW = canvas.width / dpr;
-  const canvasH = canvas.height / dpr;
+  const center = window.Board ? window.Board.viewCenter() : [400, 300];
   const cardW = 230;
   const cardH = 140;
   
   // Stagger new notes slightly
   const noteCount = [...state.strokes.values()].filter(s => s.type === 'sticky').length;
-  const posX = typeof x === 'number' ? x : Math.max(40, (canvasW / 2 - 115) + (noteCount % 4) * 30);
-  const posY = typeof y === 'number' ? y : Math.max(60, (canvasH / 2 - 70) + (noteCount % 4) * 30);
+  const posX = typeof x === 'number' ? x : (center[0] - cardW / 2) + (noteCount % 4) * 30;
+  const posY = typeof y === 'number' ? y : (center[1] - cardH / 2) + (noteCount % 4) * 30;
 
   const stroke = {
     id,
@@ -594,7 +484,7 @@ window._appInsertStickyNote = function(text, x, y, color = '#fef08a') {
   };
 
   state.strokes.set(id, stroke);
-  wsSend({ type: 'stroke', ...stroke });
+  wsSend({ ...stroke, type: 'stroke', stroke });
   scheduleRedraw();
   return stroke;
 };
@@ -622,7 +512,7 @@ function handleMessage(msg) {
       if (colorPreview) colorPreview.style.background = msg.color;
       if (navUserDot) navUserDot.style.background = msg.color;
       if (navUserName) navUserName.textContent = state.userName;
-      if (navRoomLabel) navRoomLabel.textContent = 'Room: ' + msg.roomId;
+      if (navRoomLabel) navRoomLabel.textContent = msg.roomId;
       if (roomLabel) roomLabel.textContent = '';
 
       state.strokes.clear();
@@ -656,11 +546,9 @@ function handleMessage(msg) {
       } else {
         hideAllPlayers();
         state.videoUrl   = null;
-        state.videoTitle = 'No Video Loaded';
-        videoTitleDisplay.textContent = 'No Video Loaded';
-        videoTypeTag.textContent = 'WATCH PARTY';
-        videoTypeTag.style.background = 'rgba(255, 255, 255, 0.08)';
-        videoTypeTag.style.color = '#fff';
+        state.videoTitle = 'Nothing playing yet';
+        videoTitleDisplay.textContent = 'Nothing playing yet';
+        videoTypeTag.textContent = 'Watch party';
         updateSyncTimeline(0, 0);
         updateVideoBadge(false);
       }
@@ -695,8 +583,15 @@ function handleMessage(msg) {
 
     // ── Drawing Events ──
     case 'stroke': {
-      state.strokes.set(msg.stroke.id, msg.stroke);
+      // Merge over any local copy so fields an older backend drops are kept locally
+      const prev = state.strokes.get(msg.stroke.id);
+      state.strokes.set(msg.stroke.id, prev && prev.type && !msg.stroke.type ? { ...prev, ...msg.stroke } : msg.stroke);
       scheduleRedraw();
+      break;
+    }
+
+    case 'laser': {
+      if (window.Board) window.Board.remoteLaser(msg);
       break;
     }
 
@@ -708,6 +603,7 @@ function handleMessage(msg) {
 
     case 'delete_stroke': {
       state.deleted.add(msg.strokeId);
+      if (window.Board) window.Board.onRemoteDelete(msg.strokeId);
       scheduleRedraw();
       break;
     }
@@ -895,77 +791,18 @@ function handleMessage(msg) {
   }
 }
 
-// ─── Drawing Logic ────────────────────────────────────────────────────────────
-function getPos(e) {
-  const rect = canvas.getBoundingClientRect();
-  const src  = e.touches ? e.touches[0] : e;
-  return [src.clientX - rect.left, src.clientY - rect.top];
-}
-
-canvas.addEventListener('mousedown', (e) => {
-  e.preventDefault();
-  if (window._aiOnStrokeStart) window._aiOnStrokeStart(state.tool);
-  const [x, y] = getPos(e);
-  const id = state.userId + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
-  state.isDrawing = true;
-  state.currentStroke = {
-    id,
-    userId : state.userId,
-    color  : state.tool === 'eraser' ? '#111122' : state.color,
-    width  : state.tool === 'eraser' ? state.width * 5 : state.width,
-    points : [[x, y]],
-    ts     : Date.now(),
-  };
-  scheduleRedraw();
-});
-
-canvas.addEventListener('mousemove', (e) => {
-  e.preventDefault();
-  const [x, y] = getPos(e);
-
-  const now = Date.now();
-  if (now - state.lastCursorSend > 33) {
-    wsSend({ type: 'cursor', x, y });
-    state.lastCursorSend = now;
-  }
-
-  if (!state.isDrawing) return;
-  state.currentStroke.points.push([x, y]);
-  scheduleRedraw();
-});
-
-function finishStroke() {
-  if (!state.isDrawing) return;
-  state.isDrawing = false;
-  const stroke = state.currentStroke;
-  state.currentStroke = null;
-  if (!stroke || stroke.points.length < 1) return;
-  state.strokes.set(stroke.id, stroke);
-  wsSend({ type: 'stroke', ...stroke });
-  scheduleRedraw();
-  if (window._aiOnStrokeFinish) window._aiOnStrokeFinish(stroke, state.tool);
-}
-
-canvas.addEventListener('mouseup',    finishStroke);
-canvas.addEventListener('mouseleave', finishStroke);
-canvas.addEventListener('touchstart', (e) => {
-  e.preventDefault();
-  canvas.dispatchEvent(new MouseEvent('mousedown', { clientX: e.touches[0].clientX, clientY: e.touches[0].clientY }));
-}, { passive: false });
-canvas.addEventListener('touchmove',  (e) => {
-  e.preventDefault();
-  canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: e.touches[0].clientX, clientY: e.touches[0].clientY }));
-}, { passive: false });
-canvas.addEventListener('touchend',   finishStroke);
+// ─── Drawing Logic: handled by board.js (pointer events, tools, camera) ──────
 
 // ─── Remote Cursors ───────────────────────────────────────────────────────────
 function addCursorEl(userId, color, name) {
   if (state.cursors.has(userId)) return;
   const el = document.createElement('div');
   el.className = 'remote-cursor';
+  color = userTint(userId, color);
+  el.style.setProperty('--c', color);
   el.innerHTML =
     `<svg width="18" height="18" viewBox="0 0 20 20"><path d="M2 2 L18 9 L10 11 L7 18 Z" fill="${color}" stroke="white" stroke-width="1.5"/></svg>` +
-    `<span class="cursor-label" style="background:${color}">${name}</span>`;
+    `<span class="cursor-label" style="background:${color}">${escapeHtml(name || '')}</span>`;
   overlay.appendChild(el);
   state.cursors.set(userId, { el, color, name });
 }
@@ -976,7 +813,10 @@ function moveCursor(userId, x, y, color) {
   }
   const c = state.cursors.get(userId);
   if (c && c.el) {
-    c.el.style.transform = `translate(${x}px, ${y}px)`;
+    c.wx = x;
+    c.wy = y;
+    if (window.Board) window.Board.placeCursor(c);
+    else c.el.style.transform = `translate(${x}px, ${y}px)`;
   }
 }
 
@@ -985,20 +825,38 @@ function removeCursor(userId) {
   if (c) { c.el.remove(); state.cursors.delete(userId); }
 }
 
+
+const ICON_MIC = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+const ICON_MIC_OFF = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M9 9v2a3 3 0 0 0 5.1 2.1M15 9.3V6a3 3 0 0 0-5.7-1.3M19 11a7 7 0 0 1-1.2 3.9M5 11a7 7 0 0 0 10.6 6M12 18v3"/></svg>';
+const ICON_PHONE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>';
+
+const USER_TINTS = ['#4465e9', '#e16919', '#099268', '#ae3ec9', '#e03131', '#4ba1f1', '#f1ac4b', '#4cb05e'];
+function userTint(id, color) {
+  const c = String(color || '').toLowerCase();
+  if (c && !/^#(fff|ffffff|000|000000)$/.test(c)) return color;
+  let h = 0;
+  for (const ch of String(id || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return USER_TINTS[h % USER_TINTS.length];
+}
+window._appUserTint = userTint;
+
+function initialOf(name) {
+  return escapeHtml(String(name || '?').trim().charAt(0).toUpperCase() || '?');
+}
+
 function renderUserList() {
-  const count = state.userMap.size;
-  userCountDisplay.textContent = count;
-  userList.innerHTML = [...state.userMap.values()].map(u => {
+  const users = [...state.userMap.values()];
+  userCountDisplay.textContent = users.length;
+  userList.innerHTML = users.map(u => {
     const isMe = u.id === state.userId;
     const isMuted = isMe ? state.isMicMuted : !!u.isMuted;
-    const micIcon = isMuted ? '🔇' : '🎙️';
-    const micTitle = isMuted ? 'Microphone muted' : 'Microphone active';
+    const micTitle = isMuted ? 'Microphone muted' : 'Microphone on';
     return `
-      <li class="user-chip" style="--c:${u.color}">
-        <span class="dot"></span>
-        <span class="user-name-text">${escapeHtml(u.name || u.id.slice(0, 6))}</span>
-        <span class="user-mic-status ${isMuted ? 'muted' : 'unmuted'}" title="${micTitle}">${micIcon}</span>
-        ${isMe ? '<em>(you)</em>' : `<button type="button" class="direct-call-btn" data-user-id="${escapeHtml(u.id)}" title="Call ${escapeHtml(u.name || 'User')}">📞 Call</button>`}
+      <li class="user-chip" style="--c:${escapeHtml(userTint(u.id, u.color))}">
+        <span class="ws-avatar">${initialOf(u.name)}</span>
+        <span class="user-name-text">${escapeHtml(u.name || u.id.slice(0, 6))}${isMe ? ' <em>(you)</em>' : ''}</span>
+        <span class="user-mic-status ${isMuted ? 'muted' : 'unmuted'}" title="${micTitle}">${isMuted ? ICON_MIC_OFF : ICON_MIC}</span>
+        ${isMe ? '' : `<button type="button" class="direct-call-btn" data-user-id="${escapeHtml(u.id)}" title="Call ${escapeHtml(u.name || 'user')}" aria-label="Call ${escapeHtml(u.name || 'user')}">${ICON_PHONE}</button>`}
       </li>
     `;
   }).join('');
@@ -1010,19 +868,65 @@ function renderUserList() {
       if (targetId) startCall(targetId);
     });
   });
+
+  // Avatar stack in the top bar: you first, then up to three others
+  const avatars = document.getElementById('ws-avatars');
+  if (avatars) {
+    const ordered = users.slice().sort((a, b) => (a.id === state.userId ? -1 : b.id === state.userId ? 1 : 0));
+    const shown = ordered.slice(0, 3);
+    const extra = ordered.length - shown.length;
+    avatars.innerHTML = shown.map(u =>
+      `<span class="ws-avatar" style="--c:${escapeHtml(userTint(u.id, u.color))}" title="${escapeHtml(u.name || '')}">${initialOf(u.name)}</span>`
+    ).join('') + (extra > 0 ? `<span class="ws-avatar ws-avatar-more">+${extra}</span>` : '');
+  }
 }
 
-// ─── Whiteboard Toolbar ───────────────────────────────────────────────────────
-colorPicker.addEventListener('input', () => {
-  state.color = colorPicker.value;
-  colorPreview.style.background = colorPicker.value;
-});
+// ─── Workspace top bar: room menu & people popover ──────────────────────────────
+(() => {
+  const menuBtn = document.getElementById('ws-menu-btn');
+  const menu = document.getElementById('ws-menu');
+  const peopleBtn = document.getElementById('ws-people-btn');
+  const people = document.getElementById('presence-panel');
 
-widthSlider.addEventListener('input', () => {
-  state.width = Number(widthSlider.value);
-  widthLabel.textContent = widthSlider.value;
-});
+  const pairs = [[menuBtn, menu], [peopleBtn, people]];
+  function closeAll(except) {
+    pairs.forEach(([btn, pop]) => {
+      if (!btn || !pop || pop === except) return;
+      pop.classList.add('hidden');
+      btn.setAttribute('aria-expanded', 'false');
+    });
+  }
+  pairs.forEach(([btn, pop]) => {
+    if (!btn || !pop) return;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = pop.classList.contains('hidden');
+      closeAll(pop);
+      if (typeof setSharePopoverOpen === 'function') setSharePopoverOpen(false);
+      pop.classList.toggle('hidden', !open);
+      btn.setAttribute('aria-expanded', String(open));
+    });
+  });
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('#ws-menu, #ws-menu-btn, #presence-panel, #ws-people-btn')) return;
+    closeAll(null);
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAll(null); });
 
+  document.getElementById('ws-menu-copy')?.addEventListener('click', () => {
+    closeAll(null);
+    if (typeof copyRoomInviteLink === 'function') copyRoomInviteLink();
+  });
+  document.getElementById('ws-menu-leave')?.addEventListener('click', () => {
+    closeAll(null);
+    if (typeof leaveWorkspaceToSignIn === 'function') leaveWorkspaceToSignIn();
+  });
+  menu?.addEventListener('click', (e) => {
+    if (e.target.closest('#theme-toggle-nav')) closeAll(null);
+  });
+})();
+
+// ─── Whiteboard Toolbar (the board itself lives in board.js) ─────────────────
 const toolbarMoreBtn        = document.getElementById('toolbar-more-btn');
 const toolbarMoreMenu       = document.getElementById('toolbar-more-menu');
 const toolbarMoreClose      = document.getElementById('toolbar-more-close');
@@ -1108,46 +1012,7 @@ function fallbackCopyShareLink(url) {
 }
 
 function activateTool(toolName) {
-  const targetTool = toolName || 'pen';
-  toolBtns.forEach(b => {
-    b.classList.toggle('active', b.dataset.tool === targetTool);
-  });
-  state.tool = targetTool;
-  if (toolbarMoreBtn) {
-    toolbarMoreBtn.classList.toggle('has-active-tool', targetTool === 'sketch3d' || targetTool === 'mathgraph');
-  }
-  if (window._aiOnToolChange) window._aiOnToolChange(state.tool);
-}
-
-toolBtns.forEach(btn => {
-  btn.addEventListener('click', () => {
-    const clickedTool = btn.dataset.tool;
-    if ((clickedTool === 'sketch3d' || clickedTool === 'mathgraph') && state.tool === clickedTool) {
-      activateTool('pen');
-      setMoreMenuOpen(false);
-      return;
-    }
-    activateTool(clickedTool);
-    if (clickedTool === 'sketch3d' || clickedTool === 'mathgraph') {
-      setMoreMenuOpen(false);
-      if (clickedTool === 'mathgraph') {
-        const mathPanel = document.getElementById('ai-math-panel');
-        if (mathPanel) mathPanel.classList.remove('hidden');
-      }
-    }
-  });
-});
-
-if (toolbarMoreBtn) {
-  toolbarMoreBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const isHidden = toolbarMoreMenu && toolbarMoreMenu.classList.contains('hidden');
-    setMoreMenuOpen(isHidden);
-  });
-}
-
-if (toolbarMoreClose) {
-  toolbarMoreClose.addEventListener('click', () => setMoreMenuOpen(false));
+  if (window.Board) window.Board.setTool(toolName || 'draw');
 }
 
 if (toolbarShareBtn) {
@@ -1201,25 +1066,6 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     setMoreMenuOpen(false);
     setSharePopoverOpen(false);
-  }
-});
-
-undoBtn.addEventListener('click',  () => wsSend({ type: 'undo' }));
-redoBtn.addEventListener('click',  () => wsSend({ type: 'redo' }));
-clearBtn.addEventListener('click', () => {
-  if (confirm('Clear the entire board for everyone in the room?')) {
-    wsSend({ type: 'clear_all' });
-  }
-});
-
-document.addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-
-  if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
-    e.preventDefault(); wsSend({ type: 'undo' });
-  }
-  if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.key === 'z' && e.shiftKey))) {
-    e.preventDefault(); wsSend({ type: 'redo' });
   }
 });
 
@@ -1389,14 +1235,14 @@ function showVideoToast(text) {
 function updateVideoBadge(isPlaying) {
   if (isPlaying) {
     videoStatusBadge.className = 'playback-badge playing';
-    videoStateText.textContent = 'Playing (Synced)';
-    if (roomPlayIcon) roomPlayIcon.textContent = '⏸️';
-    if (roomPlayText) roomPlayText.textContent = 'Pause Room';
+    videoStateText.textContent = 'Playing in sync';
+    if (roomPlayIcon) roomPlayIcon.innerHTML = WS_ICONS.pause;
+    if (roomPlayText) roomPlayText.textContent = 'Pause';
   } else {
     videoStatusBadge.className = 'playback-badge paused';
-    videoStateText.textContent = 'Paused (Synced)';
-    if (roomPlayIcon) roomPlayIcon.textContent = '▶️';
-    if (roomPlayText) roomPlayText.textContent = 'Play Room';
+    videoStateText.textContent = 'Paused in sync';
+    if (roomPlayIcon) roomPlayIcon.innerHTML = WS_ICONS.play;
+    if (roomPlayText) roomPlayText.textContent = 'Play';
   }
 }
 
@@ -1413,9 +1259,7 @@ function loadYouTubeVideo(videoId, startTime = 0, autoPlay = false) {
   youtubePlayerContainer.classList.remove('hidden');
   state.playerEngine = 'youtube';
 
-  videoTypeTag.textContent = 'YOUTUBE';
-  videoTypeTag.style.background = 'rgba(255, 255, 255, 0.08)';
-  videoTypeTag.style.color = '#ffffff';
+  videoTypeTag.textContent = 'YouTube';
 
   if (!state.isYTReady) {
     state.pendingYTLoad = { videoId, startTime, autoPlay };
@@ -1564,9 +1408,7 @@ function loadGoogleDriveVideo(driveId, rawUrl) {
   embedPlayerContainer.classList.remove('hidden');
   state.playerEngine = 'drive';
 
-  videoTypeTag.textContent = 'GOOGLE DRIVE';
-  videoTypeTag.style.background = 'rgba(255, 255, 255, 0.08)';
-  videoTypeTag.style.color = '#ffffff';
+  videoTypeTag.textContent = 'Google Drive';
   videoTitleDisplay.textContent = 'Google Drive Video';
 
   const previewUrl = `https://drive.google.com/file/d/${driveId}/preview`;
@@ -1576,14 +1418,12 @@ function loadGoogleDriveVideo(driveId, rawUrl) {
 }
 
 // ── 3. Universal Embed Player Engine (Vimeo, Dailymotion, Web Video Links) ──
-function loadEmbedVideo(url, label = 'WEB VIDEO') {
+function loadEmbedVideo(url, label = 'Web video') {
   hideAllPlayers();
   embedPlayerContainer.classList.remove('hidden');
   state.playerEngine = 'embed';
 
-  videoTypeTag.textContent = label.toUpperCase();
-  videoTypeTag.style.background = 'rgba(255, 255, 255, 0.08)';
-  videoTypeTag.style.color = '#ffffff';
+  videoTypeTag.textContent = label;
   videoTitleDisplay.textContent = url.split('/').pop().split('?')[0] || 'Web Video';
 
   embedIframe.src = url;
@@ -1596,12 +1436,10 @@ function loadHTML5Video(url, startTime = 0, autoPlay = false) {
   sharedVideo.classList.remove('hidden');
   state.playerEngine = 'html5';
 
-  let tag = 'DIRECT MP4';
-  if (url.includes('/api/stream')) tag = 'STREAM (SYNCED)';
-  else if (/\.(webm|ogg|mov)/i.test(url)) tag = 'HTML5 VIDEO';
+  let tag = 'Video file';
+  if (url.includes('/api/stream')) tag = 'Stream';
+  else if (/\.(webm|ogg|mov)/i.test(url)) tag = 'Video file';
   videoTypeTag.textContent = tag;
-  videoTypeTag.style.background = 'rgba(78, 205, 196, 0.12)';
-  videoTypeTag.style.color = 'var(--accent)';
 
   startSyncGuard(800);
   if (sharedVideo.src !== url && !sharedVideo.src.endsWith(url)) {
@@ -1638,7 +1476,7 @@ function loadHTML5Video(url, startTime = 0, autoPlay = false) {
 sharedVideo.onerror = () => {
   if (state.playerEngine === 'html5' && state.videoUrl && !state.videoUrl.startsWith('/api/stream')) {
     console.warn('HTML5 video failed to load, falling back to Universal Embed player.');
-    loadEmbedVideo(state.videoUrl, 'WEB VIDEO');
+    loadEmbedVideo(state.videoUrl, 'Web video');
   } else {
     console.warn('HTML5 video error:', sharedVideo.error);
     showVideoToast('⚠️ Video buffering or network reconnecting...');
@@ -1702,7 +1540,7 @@ function initVideoPlayer(videoData) {
   } else if (detected.type === 'html5') {
     loadHTML5Video(videoData.url, currTime, isPlaying);
   } else {
-    loadEmbedVideo(detected.embedUrl || videoData.url, 'WEB VIDEO');
+    loadEmbedVideo(detected.embedUrl || videoData.url, 'Web video');
   }
 }
 
@@ -1733,7 +1571,7 @@ function applyRemoteVideoLoad(url, title, engine) {
   } else if (detected.type === 'html5') {
     loadHTML5Video(url, 0, false);
   } else {
-    loadEmbedVideo(detected.embedUrl || url, 'WEB VIDEO');
+    loadEmbedVideo(detected.embedUrl || url, 'Web video');
   }
 }
 
@@ -2509,7 +2347,9 @@ function launchWorkspace() {
   if (!history.state || history.state.screen !== 'workspace') {
     history.replaceState({ screen: 'signin' }, '', location.pathname + location.search);
   }
-  history.pushState({ screen: 'workspace', room }, '', '?room=' + encodeURIComponent(room));
+  const nextParams = new URLSearchParams(location.search);
+  nextParams.set('room', room);
+  history.pushState({ screen: 'workspace', room }, '', '?' + nextParams.toString());
 
   if (introScreen) introScreen.classList.add('hidden');
   joinScreen.classList.add('hidden');
@@ -2980,7 +2820,11 @@ if (introScreen) {
 // ─── Status ────────────────────────────────────────────────────────────────────
 function setStatus(cls, text) {
   statusEl.className = 'status ' + cls;
-  statusEl.textContent = text;
+  // Strip leading emoji from older status strings; the dot carries the colour
+  const clean = String(text || '').replace(/^[^A-Za-z0-9]+/, '');
+  statusEl.innerHTML = '<span class="status-dot"></span><span class="status-text"></span>';
+  statusEl.querySelector('.status-text').textContent = clean;
+  statusEl.title = clean;
 }
 
 // ─── Real-Time WebRTC Voice & Video (Cross-Network STUN + TURN) ──────────────
@@ -3438,7 +3282,7 @@ async function ensureMediaForCall(withVideo = true) {
       state.isCamOff = true;
       state.localVideoTrack = null;
       state.localVideoStream = null;
-      showVideoToast('📷 Camera unavailable (Joining as Audio only)');
+      showVideoToast('Camera unavailable, joined with audio only');
     }
   }
 
@@ -3461,7 +3305,7 @@ async function ensureMediaForCall(withVideo = true) {
 
 async function flipCamera() {
   if (!state.localVideoTrack) {
-    showVideoToast('📷 Turn on camera first to flip');
+    showVideoToast('Turn on your camera first');
     return;
   }
   state.currentFacingMode = (state.currentFacingMode === 'user') ? 'environment' : 'user';
@@ -3526,7 +3370,7 @@ async function toggleCamera() {
     isCamOff: state.isCamOff,
   });
 
-  showVideoToast(state.isCamOff ? '📷 Camera turned off' : '📹 Camera active');
+  showVideoToast(state.isCamOff ? 'Camera off' : 'Camera on');
 }
 
 function updateCameraUI() {
@@ -3545,8 +3389,8 @@ function updateCameraUI() {
   // 2. Active Meeting stage bottom bar
   if (zoomCallCamBtn) {
     zoomCallCamBtn.className = isOff ? 'zoom-call-control-btn cam-muted' : 'zoom-call-control-btn cam-active';
-    if (zoomCallCamIcon) zoomCallCamIcon.textContent = isOff ? '📷' : '📹';
-    if (zoomCallCamLabel) zoomCallCamLabel.textContent = isOff ? 'Start Video' : 'Stop Video';
+    if (zoomCallCamIcon) zoomCallCamIcon.innerHTML = isOff ? WS_ICONS.camOff : WS_ICONS.cam;
+    if (zoomCallCamLabel) zoomCallCamLabel.textContent = isOff ? 'Start video' : 'Stop video';
   }
 }
 
@@ -3570,7 +3414,7 @@ function updateMicUI() {
   // 3. Active meeting stage bottom bar
   if (zoomCallMicBtn) {
     zoomCallMicBtn.className = isMuted ? 'zoom-call-control-btn muted' : 'zoom-call-control-btn unmuted';
-    if (zoomCallMicIcon) zoomCallMicIcon.textContent = isMuted ? '🔇' : '🎙️';
+    if (zoomCallMicIcon) zoomCallMicIcon.innerHTML = isMuted ? WS_ICONS.micOff : WS_ICONS.mic;
     if (zoomCallMicLabel) zoomCallMicLabel.textContent = isMuted ? 'Unmute' : 'Mute';
   }
 }
@@ -3613,7 +3457,7 @@ async function startScreenShare() {
     syncAllPeerConnections();
     updateScreenShareUI(true);
     renderZoomGrid();
-    showVideoToast('🖥️ Screen sharing started');
+    showVideoToast('Screen sharing started');
   } catch (err) {
     console.warn('Screen share cancelled or failed:', err);
     state.isScreenSharing = false;
@@ -3642,7 +3486,7 @@ function updateScreenShareUI(active) {
     zoomScreenShareBtn.classList.toggle('active-sharing', active);
   }
   if (zoomScreenShareLabel) {
-    zoomScreenShareLabel.textContent = active ? 'Stop Share' : 'Share Screen';
+    zoomScreenShareLabel.textContent = active ? 'Stop sharing' : 'Share screen';
   }
 }
 
@@ -3715,7 +3559,7 @@ function renderZoomGrid() {
   tiles.push({
     id: 'local',
     session_id: 'local',
-    name: `${state.userName || 'You'} (You)`,
+    name: `${state.userName || 'You'} (you)`,
     color: state.userColor || '#ffffff',
     isLocal: true,
     stream: state.localStream,
@@ -3741,7 +3585,7 @@ function renderZoomGrid() {
   }
 
   if (zoomGridParticipantsBadge) {
-    zoomGridParticipantsBadge.textContent = `👥 ${tiles.length} in call`;
+    zoomGridParticipantsBadge.textContent = `${tiles.length} in call`;
   }
 
   const renderItems = [];
@@ -3799,13 +3643,13 @@ function renderZoomGrid() {
       tileEl.innerHTML = `
         <video autoplay playsinline webkit-playsinline ${item.isLocal ? 'muted' : ''}></video>
         <div class="zoom-tile-avatar-box hidden">
-          <div class="zoom-large-avatar" style="background:${item.color}">${escapeHtml((item.name || 'U').charAt(0).toUpperCase())}</div>
-          <span class="zoom-avatar-label">${escapeHtml(item.name)} (Camera Off)</span>
+          <div class="zoom-large-avatar" style="background:${userTint(item.isLocal ? state.userId : item.id, item.color)}">${escapeHtml((item.name || 'U').charAt(0).toUpperCase())}</div>
+          <span class="zoom-avatar-label">${escapeHtml(item.name)} </span>
         </div>
         <div class="zoom-tile-badge-strip"></div>
         <div class="zoom-tile-name-tag">
           <span class="zoom-tile-name">${escapeHtml(item.name)}</span>
-          <span class="zoom-mic-badge">${item.isMuted ? '🔇' : '🎙️'}</span>
+          <span class="zoom-mic-badge${item.isMuted ? ' is-muted' : ''}">${item.isMuted ? WS_ICONS.micOff : WS_ICONS.mic}</span>
           <div class="zoom-speaker-wave hidden">
             <span></span><span></span><span></span>
           </div>
@@ -3817,7 +3661,7 @@ function renderZoomGrid() {
       const nameEl = tileEl.querySelector('.zoom-tile-name');
       if (nameEl && nameEl.textContent !== item.name) nameEl.textContent = item.name;
       const micBadge = tileEl.querySelector('.zoom-mic-badge');
-      if (micBadge) micBadge.textContent = item.isMuted ? '🔇' : '🎙️';
+      if (micBadge) { micBadge.innerHTML = item.isMuted ? WS_ICONS.micOff : WS_ICONS.mic; micBadge.classList.toggle('is-muted', !!item.isMuted); }
     }
 
     const videoEl = tileEl.querySelector('video');
@@ -3826,7 +3670,7 @@ function renderZoomGrid() {
 
     if (item.isScreenShare) {
       if (avatarBox) avatarBox.classList.add('hidden');
-      if (badgeStrip) badgeStrip.innerHTML = '<span class="zoom-tile-badge screen">🖥️ Screen Share</span>';
+      if (badgeStrip) badgeStrip.innerHTML = '<span class="zoom-tile-badge screen">Screen share</span>';
       if (videoEl && item.track) {
         if (!videoEl.srcObject || videoEl.srcObject.getVideoTracks()[0] !== item.track) {
           videoEl.srcObject = new MediaStream([item.track]);
@@ -3842,7 +3686,7 @@ function renderZoomGrid() {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'zoom-enable-cam-btn';
-            btn.innerHTML = '📷 Turn On Camera';
+            btn.innerHTML = WS_ICONS.cam + '<span>Turn on camera</span>';
             btn.onclick = (e) => {
               e.stopPropagation();
               toggleCamera();
@@ -3938,7 +3782,7 @@ async function joinRoomCall(targetUserId = null, peerName = null, peerColor = nu
   }
 
   if (zoomSfuBadge) {
-    zoomSfuBadge.textContent = '⚡ WebRTC Sync';
+    zoomSfuBadge.textContent = 'Live';
   }
 
   // Connect or ensure connection with all peers in room

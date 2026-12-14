@@ -1350,7 +1350,7 @@
           el.collabUsersCount.textContent = count + (count === 1 ? ' user' : ' users');
         }
         if (el.heroSubheadline) {
-          el.heroSubheadline.textContent = `Shared AI Workspace · Room: ${state.roomId}`;
+          el.heroSubheadline.textContent = `Everyone in ${state.roomId} sees this conversation`;
         }
       } else {
         el.collabRoomBadge.classList.add('hidden');

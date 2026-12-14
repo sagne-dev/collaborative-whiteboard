@@ -1690,7 +1690,7 @@ function initAISessionController() {
 
   function updateMathSketchButtonUI(isMathActive) {
     if (mathSketchLabel) {
-      mathSketchLabel.textContent = isMathActive ? 'Sketching Active (Stop)' : 'Sketch Equation';
+      mathSketchLabel.textContent = isMathActive ? 'Graphing (tap to stop)' : 'Graph math';
     }
     if (mathToolsHint) {
       mathToolsHint.textContent = isMathActive

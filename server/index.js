@@ -1046,6 +1046,56 @@ function handleUpgrade(req, socket, head) {
 }
 httpServer.on('upgrade', handleUpgrade);
 
+// ─── Whiteboard shape sanitizer ───────────────────────────────────────────────
+// Keeps only known shape fields so clients can't store arbitrary payloads.
+const SHAPE_TYPES = new Set(['draw', 'highlight', 'geo', 'arrow', 'line', 'text', 'sticky', 'image']);
+const SHAPE_ENUMS = {
+  fill : new Set(['none', 'semi', 'solid', 'pattern']),
+  dash : new Set(['draw', 'dashed', 'dotted', 'solid']),
+  size : new Set(['s', 'm', 'l', 'xl']),
+  geo  : new Set(['rect', 'ellipse', 'triangle', 'diamond', 'star']),
+};
+const MAX_POINTS = 20000;
+const MAX_IMAGE_CHARS = 3 * 1024 * 1024;
+
+function sanitizeShape(src, base) {
+  if (!src || typeof src !== 'object') return null;
+  const out = { ...base };
+  if (src.type !== undefined) {
+    if (!SHAPE_TYPES.has(src.type)) return null;
+    out.type = src.type;
+  }
+  const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+  const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : undefined);
+
+  for (const k of ['x', 'y', 'w', 'h', 'width']) {
+    const v = num(src[k]);
+    if (v !== undefined) out[k] = v;
+  }
+  const opacity = num(src.opacity);
+  if (opacity !== undefined) out.opacity = Math.min(1, Math.max(0.05, opacity));
+  for (const k of Object.keys(SHAPE_ENUMS)) {
+    if (SHAPE_ENUMS[k].has(src[k])) out[k] = src[k];
+  }
+  const color = str(src.color, 32);
+  if (color && /^(#[0-9a-fA-F]{3,8}|[a-z-]{3,20})$/.test(color)) out.color = color;
+  const bg = str(src.bgColor, 32);
+  if (bg && /^#[0-9a-fA-F]{3,8}$/.test(bg)) out.bgColor = bg;
+  const text = str(src.text, 4000);
+  if (text !== undefined) out.text = text;
+
+  if (Array.isArray(src.points)) {
+    out.points = src.points.slice(0, MAX_POINTS)
+      .filter((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]))
+      .map((p) => [p[0], p[1]]);
+  }
+  if (out.type === 'image') {
+    if (typeof src.src !== 'string' || !/^data:image\/(png|jpeg|gif|webp);base64,/.test(src.src) || src.src.length > MAX_IMAGE_CHARS) return null;
+    out.src = src.src;
+  }
+  return out;
+}
+
 function broadcast(room, message, excludeWs = null) {
   const raw = JSON.stringify(message);
   for (const [, user] of room.users) {
@@ -1170,17 +1220,52 @@ wss.on('connection', (ws) => {
       // ── Whiteboard drawing actions ──
       case 'stroke': {
         if (!room) return;
-        const stroke = {
-          id     : msg.id || generateId(),
+        // New clients send the shape in msg.stroke; older ones spread a plain stroke into msg
+        const src = msg.stroke && typeof msg.stroke === 'object' ? msg.stroke : { ...msg, type: undefined };
+        const stroke = sanitizeShape(src, {
+          id     : src.id || msg.id || generateId(),
           userId,
-          color  : msg.color,
-          width  : msg.width,
-          points : msg.points,
           ts     : Date.now(),
-        };
+        });
+        if (!stroke) return;
         room.strokes.set(stroke.id, stroke);
         debounceSave(roomId);
         broadcast(room, { type: 'stroke', stroke });
+        break;
+      }
+
+      case 'update_stroke': {
+        if (!room || !msg.stroke || !msg.stroke.id) return;
+        const existing = room.strokes.get(msg.stroke.id);
+        if (!existing || room.deleted.has(existing.id)) return;
+        const stroke = sanitizeShape(msg.stroke, {
+          id     : existing.id,
+          userId : existing.userId,
+          ts     : existing.ts,
+        });
+        if (!stroke) return;
+        room.strokes.set(stroke.id, stroke);
+        debounceSave(roomId);
+        broadcast(room, { type: 'stroke', stroke });
+        break;
+      }
+
+      case 'delete_strokes': {
+        if (!room || !Array.isArray(msg.ids)) return;
+        for (const id of msg.ids.slice(0, 2000)) {
+          if (!room.strokes.has(id) || room.deleted.has(id)) continue;
+          room.deleted.add(id);
+          broadcast(room, { type: 'delete_stroke', strokeId: id });
+        }
+        debounceSave(roomId);
+        break;
+      }
+
+      case 'laser': {
+        if (!room) return;
+        const x = Number(msg.x), y = Number(msg.y);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+        broadcast(room, { type: 'laser', userId, x, y }, ws);
         break;
       }
 

@@ -24,6 +24,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&family=Syne:wght@700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="landing.css" />
+  <link rel="stylesheet" href="workspace.css" />
   <!-- YouTube IFrame Player API -->
   <script src="https://www.youtube.com/iframe_api"></script>
 </head>
@@ -450,83 +451,76 @@
   <!-- BOARD / ROOM SCREEN (hidden initially until user joins) -->
   <div id="board-screen" class="hidden">
 
-    <!-- Persistent Top Navigation Bar (Mode Switcher) -->
-    <header id="top-nav">
-      <div class="nav-left">
-        <div class="nav-brand">
-          <div class="collabspace-logo small">
-            <img src="assets/collabspace-logo.png" alt="CollabSpace" class="collabspace-icon" />
-            <span class="collabspace-text">CollabSpace</span>
-          </div>
+    <!-- Workspace top bar -->
+    <header id="top-nav" class="ws-bar">
+      <div class="ws-bar-left">
+        <button type="button" id="ws-menu-btn" class="ws-icon-btn" title="Room menu" aria-label="Room menu" aria-haspopup="menu" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/></svg></button>
+        <div id="ws-menu" class="ws-pop ws-menu hidden" role="menu">
+          <button type="button" id="ws-menu-copy" role="menuitem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span>Copy invite link</span></button>
+          <button type="button" id="theme-toggle-nav" class="theme-toggle-btn" role="menuitem" title="Switch theme"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/></svg><span>Switch theme</span></button>
+          <div class="ws-menu-sep" role="separator"></div>
+          <button type="button" id="ws-menu-leave" role="menuitem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg><span>Leave room</span></button>
         </div>
+        <span class="ws-wordmark">collabSpace</span>
+        <button type="button" id="nav-room-badge" class="ws-room" title="Copy invite link">
+          <span id="nav-room-label">—</span>
+          <span id="copy-hint" class="copy-hint" role="status" aria-live="polite">Link copied</span>
+        </button>
       </div>
 
-      <!-- Mode Switcher Tabs -->
-      <nav class="mode-switcher" aria-label="Room Modes">
-        <button id="mode-whiteboard-btn" class="mode-tab active" data-mode="whiteboard" title="Whiteboard Mode">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
-          </svg>
+      <nav class="mode-switcher ws-spaces" aria-label="Spaces">
+        <button id="mode-whiteboard-btn" class="mode-tab active" data-mode="whiteboard" title="Whiteboard" aria-label="Whiteboard">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
           <span class="tab-label-full">Whiteboard</span>
-          <span class="tab-label-short">Draw</span>
         </button>
-        <button id="mode-watchparty-btn" class="mode-tab" data-mode="watchparty" title="Watch Party Mode">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="5 3 19 12 5 21 5 3"></polygon>
-          </svg>
-          <span class="tab-label-full">Watch Party</span>
-          <span class="tab-label-short">Watch</span>
-          <span id="nav-chat-badge" class="nav-badge hidden">0</span>
+        <button id="mode-watchparty-btn" class="mode-tab" data-mode="watchparty" title="Watch party" aria-label="Watch party">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="13" rx="2.5"/><path d="m10 8.5 4.5 2.5-4.5 2.5z"/><path d="M8 21h8"/></svg>
+          <span class="tab-label-full">Watch party</span><span id="nav-chat-badge" class="nav-badge hidden">0</span>
         </button>
-        <button id="mode-videocall-btn" class="mode-tab" data-mode="videocall" title="Video Call Mode">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="23 7 16 12 23 17 23 7"></polygon>
-            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
-          </svg>
-          <span class="tab-label-full">Video Call</span>
-          <span class="tab-label-short">Call</span>
+        <button id="mode-videocall-btn" class="mode-tab" data-mode="videocall" title="Video call" aria-label="Video call">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/></svg>
+          <span class="tab-label-full">Video call</span>
         </button>
-        <button id="mode-aiworkspace-btn" class="mode-tab ai-nav-tab" data-mode="aiworkspace" title="AI Workspace Mode">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="3" y1="9" x2="21" y2="9"></line>
-            <line x1="9" y1="21" x2="9" y2="9"></line>
-          </svg>
-          <span class="tab-label-full">AI Workspace</span>
-          <span class="tab-label-short">AI</span>
+        <button id="mode-aiworkspace-btn" class="mode-tab" data-mode="aiworkspace" title="AI workspace" aria-label="AI workspace">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
+          <span class="tab-label-full">AI workspace</span>
         </button>
       </nav>
 
-      <!-- Right Meta Bar -->
-      <div class="nav-meta">
-        <!-- Room ID & One-Click Invite Badge -->
-        <button type="button" id="nav-room-badge" class="meta-pill room-badge-pill" title="Click to copy room invite link">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
-            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
-          </svg>
-          <span id="nav-room-label">Room: —</span>
-          <span id="copy-hint" class="copy-hint" role="status" aria-live="polite">✓ Copied!</span>
+      <div class="ws-bar-right">
+        <div id="status" class="status connected"><span class="status-dot"></span><span class="status-text">Connected</span></div>
+        <button type="button" id="ws-people-btn" class="ws-people" title="People in this room" aria-label="People in this room" aria-haspopup="dialog" aria-expanded="false">
+          <span id="ws-avatars" class="ws-avatars"></span>
         </button>
-
-        <!-- Voice Chat Pill Button -->
-        <button id="nav-voice-btn" class="meta-pill voice-pill unmuted" title="Click to mute / unmute microphone">
-          <span class="voice-icon" id="voice-icon">🎙️</span>
-          <span id="voice-status-text">Voice Active</span>
-          <span class="voice-wave" id="voice-wave" title="Audio Activity">
-            <span></span><span></span><span></span>
-          </span>
+        <div id="presence-panel" class="ws-pop ws-people-pop hidden" role="dialog" aria-label="People in this room">
+          <div class="ws-pop-head">In this room <span id="user-count-display" class="ws-count">0</span></div>
+          <ul id="user-list"></ul>
+        </div>
+        <button type="button" id="nav-voice-btn" class="ws-icon-btn ws-mic unmuted" title="Mute or unmute your microphone" aria-label="Toggle microphone">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ic-mic"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ic-mic-off"><path d="M3 3l18 18"/><path d="M9 9v2a3 3 0 0 0 5.1 2.1"/><path d="M15 9.3V6a3 3 0 0 0-5.7-1.3"/><path d="M19 11a7 7 0 0 1-1.2 3.9"/><path d="M5 11a7 7 0 0 0 10.6 6"/><path d="M12 18v3"/></svg>
+          <span id="voice-status-text" class="sr-only">Voice active</span>
+          <span class="voice-wave" id="voice-wave" aria-hidden="true"><span></span><span></span><span></span></span>
         </button>
-
-        <button id="theme-toggle-nav" class="nav-theme-btn theme-toggle-btn" title="Switch to Light Mode" aria-label="Toggle Dark and Light Mode">
-          <svg class="theme-icon-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="9"></circle>
-            <path d="M12 3v18"></path>
-            <path class="theme-half-fill" d="M12 3a9 9 0 0 0 0 18z"></path>
-          </svg>
+        <button type="button" id="toolbar-share-btn" class="ws-share" title="Share this room" aria-expanded="false" aria-controls="toolbar-share-popover">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></svg>
+          <span>Share</span>
         </button>
-
-        <div id="status" class="status connected"><span class="status-dot"></span> CONNECTED</div>
+        <div id="toolbar-share-popover" class="ws-pop ws-share-pop hidden" role="dialog" aria-label="Share this room">
+          <div class="ws-pop-head">
+            <span>Invite people</span>
+            <button type="button" class="ws-pop-close" id="share-popover-close" title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+          </div>
+          <p class="ws-pop-text">Anyone with this link joins the same room: board, watch party, call and AI.</p>
+          <div class="share-url-row">
+            <input type="text" id="share-room-url-input" class="share-url-input" readonly aria-label="Room link" />
+            <button type="button" id="share-popover-copy-btn" class="share-copy-btn"><span id="share-popover-copy-label">Copy</span></button>
+          </div>
+          <div class="share-popover-footer">
+            <button type="button" id="share-popover-native-btn" class="share-native-btn hidden">Share from this device</button>
+            <span id="share-copy-status" class="share-copy-status hidden" role="status" aria-live="polite">Link copied</span>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -537,146 +531,120 @@
            1. WHITEBOARD MODE VIEW
       ══════════════════════════════════════ -->
       <div id="whiteboard-view" class="view-panel active">
-        <!-- Toolbar -->
-        <aside id="toolbar">
-          <div class="toolbar-section">
-            <button class="tool-btn active" data-tool="pen" title="Pen">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
-              </svg>
-            </button>
-            <button class="tool-btn" data-tool="eraser" title="Eraser">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                <path d="M20 20H7L3 16l13-13 7 7-3 10z"/>
-              </svg>
-            </button>
-          </div>
-
-          <div class="toolbar-section">
-            <label class="color-wrap" title="Pick color">
-              <input id="color-picker" type="color" value="#ffffff" />
-              <span class="color-preview" style="background:#ffffff"></span>
-            </label>
-          </div>
-
-          <div class="toolbar-section">
-            <span class="slider-label">Size</span>
-            <input id="width-slider" type="range" min="1" max="40" value="4" class="vslider" />
-            <span id="width-label">4</span>
-          </div>
-
-          <div class="toolbar-section">
-            <button class="action-btn" id="undo-btn" title="Undo (Ctrl+Z)">↩</button>
-            <button class="action-btn" id="redo-btn" title="Redo (Ctrl+Y)">↪</button>
-            <button class="action-btn danger" id="clear-btn" title="Clear all">✕</button>
-            <button type="button" class="action-btn toolbar-share-btn" id="toolbar-share-btn" title="Share Room" aria-label="Share Room" aria-expanded="false" aria-controls="toolbar-share-popover">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="18" cy="5" r="3"></circle>
-                <circle cx="6" cy="12" r="3"></circle>
-                <circle cx="18" cy="19" r="3"></circle>
-                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-              </svg>
-            </button>
-          </div>
-
-          <div class="toolbar-section toolbar-more-section">
-            <button type="button" class="toolbar-more-btn" id="toolbar-more-btn" title="More tools" aria-expanded="false" aria-controls="toolbar-more-menu">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <circle cx="5" cy="12" r="2"></circle>
-                <circle cx="12" cy="12" r="2"></circle>
-                <circle cx="19" cy="12" r="2"></circle>
-              </svg>
-              <span class="toolbar-more-label">More</span>
-            </button>
-          </div>
-        </aside>
-
-        <!-- Expandable "More" Menu (3D Modeling & Graph Plotting) -->
-        <div id="toolbar-more-menu" class="toolbar-popover hidden" role="dialog" aria-label="More Whiteboard Tools">
-          <div class="toolbar-popover-header">
-            <span class="toolbar-popover-title">More Tools</span>
-            <button type="button" class="toolbar-popover-close" id="toolbar-more-close" title="Close" aria-label="Close More menu">✕</button>
-          </div>
-          <div class="toolbar-more-list">
-            <button type="button" class="tool-btn toolbar-more-item" data-tool="sketch3d" id="btn-sketch3d" title="Convert Sketch to 3D">
-              <span class="toolbar-more-icon-wrap" data-badge="3d">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
-                </svg>
-              </span>
-              <span class="toolbar-more-text">
-                <span class="toolbar-more-name">3D Modeling</span>
-                <span class="toolbar-more-desc">Convert sketch to 3D</span>
-              </span>
-            </button>
-            <button type="button" class="tool-btn toolbar-more-item" data-tool="mathgraph" id="btn-mathgraph" title="Graph Handwritten Math">
-              <span class="toolbar-more-icon-wrap" data-badge="math">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-                </svg>
-              </span>
-              <span class="toolbar-more-text">
-                <span class="toolbar-more-name">Graph Plotting</span>
-                <span class="toolbar-more-desc">Handwritten math &amp; plots</span>
-              </span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Room Share Popover -->
-        <div id="toolbar-share-popover" class="toolbar-popover toolbar-share-popover hidden" role="dialog" aria-label="Share Room">
-          <div class="toolbar-popover-header">
-            <span class="toolbar-popover-title">Share Room</span>
-            <button type="button" class="toolbar-popover-close" id="share-popover-close" title="Close" aria-label="Close Share dialog">✕</button>
-          </div>
-          <p class="share-popover-subtitle">Copy this link to invite others to the same whiteboard room.</p>
-          <div class="share-url-row">
-            <input type="text" id="share-room-url-input" class="share-url-input" readonly aria-label="Room invitation link" />
-            <button type="button" id="share-popover-copy-btn" class="share-copy-btn">
-              <span id="share-popover-copy-label">Copy</span>
-            </button>
-          </div>
-          <div class="share-popover-footer">
-            <button type="button" id="share-popover-native-btn" class="share-native-btn hidden">Share via device…</button>
-            <span id="share-copy-status" class="share-copy-status hidden" role="status" aria-live="polite">✓ Room link copied!</span>
-          </div>
-        </div>
-
-        <!-- Presence panel -->
-        <div id="presence-panel">
-          <span class="presence-title">Online (<span id="user-count-display">0</span>)</span>
-          <ul id="user-list"></ul>
-        </div>
-
-        <!-- Canvas area -->
-        <main id="canvas-wrap">
+        <main id="canvas-wrap" data-tool="draw">
           <canvas id="canvas"></canvas>
           <div id="cursor-overlay"></div>
+          <textarea id="wb-text-editor" class="hidden" spellcheck="false" aria-label="Edit text"></textarea>
         </main>
 
+        <!-- Style panel -->
+        <section id="wb-style-panel" class="wb-panel wb-style" aria-label="Style">
+          <div id="wb-colors" class="wb-colors" role="radiogroup" aria-label="Colour"></div>
+          <label class="wb-opacity">
+            <span class="sr-only">Opacity</span>
+            <input id="wb-opacity" type="range" min="0.1" max="1" step="0.05" value="1" />
+          </label>
+          <div class="wb-seg wb-seg-fill" role="radiogroup" aria-label="Fill">
+            <button type="button" data-style-key="fill" data-value="none" title="No fill" aria-label="No fill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/></svg></button>
+            <button type="button" data-style-key="fill" data-value="semi" title="Semi fill" aria-label="Semi fill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor" fill-opacity=".22"/></svg></button>
+            <button type="button" data-style-key="fill" data-value="solid" title="Solid fill" aria-label="Solid fill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor"/></svg></button>
+            <button type="button" data-style-key="fill" data-value="pattern" title="Pattern fill" aria-label="Pattern fill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 12 12 4M8 20 20 8M14 20l6-6M4 18 18 4"/></svg></button>
+          </div>
+          <div class="wb-seg" role="radiogroup" aria-label="Line style">
+            <button type="button" data-style-key="dash" data-value="draw" title="Hand-drawn" aria-label="Hand-drawn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15c2-4 4-6 6-3s4 3 6-1 3-3 4-2"/></svg></button>
+            <button type="button" data-style-key="dash" data-value="dashed" title="Dashed" aria-label="Dashed"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4M10 12h4M17 12h4"/></svg></button>
+            <button type="button" data-style-key="dash" data-value="dotted" title="Dotted" aria-label="Dotted"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h.01M8 12h.01M12 12h.01M16 12h.01M20 12h.01" stroke-width="2.6"/></svg></button>
+            <button type="button" data-style-key="dash" data-value="solid" title="Solid" aria-label="Solid"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18"/></svg></button>
+          </div>
+          <div class="wb-seg wb-seg-size" role="radiogroup" aria-label="Size">
+            <button type="button" data-style-key="size" data-value="s">S</button>
+            <button type="button" data-style-key="size" data-value="m">M</button>
+            <button type="button" data-style-key="size" data-value="l">L</button>
+            <button type="button" data-style-key="size" data-value="xl">XL</button>
+          </div>
+        </section>
+
+        <!-- Zoom -->
+        <div class="wb-zoom wb-panel" aria-label="Zoom">
+          <button type="button" id="wb-zoom-out" title="Zoom out (Ctrl -)" aria-label="Zoom out"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+          <button type="button" id="wb-zoom-label" title="Reset to 100%">100%</button>
+          <button type="button" id="wb-zoom-in" title="Zoom in (Ctrl +)" aria-label="Zoom in"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        </div>
+
+        <!-- Bottom dock: actions + tools -->
+        <div class="wb-dock">
+          <div class="wb-actions wb-panel" role="toolbar" aria-label="Actions">
+            <button type="button" id="undo-btn" title="Undo (Ctrl Z)" aria-label="Undo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+            <button type="button" id="redo-btn" title="Redo (Ctrl Y)" aria-label="Redo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+            <button type="button" id="wb-delete" title="Delete (Del)" aria-label="Delete selection" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6h17"/><path d="M8.5 6V4h7v2"/><path d="M18.5 6l-.9 13.1a2 2 0 0 1-2 1.9H8.4a2 2 0 0 1-2-1.9L5.5 6"/></svg></button>
+            <button type="button" id="wb-duplicate" title="Duplicate (Ctrl D)" aria-label="Duplicate selection" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/></svg></button>
+            <button type="button" id="wb-style-toggle" class="wb-style-toggle" title="Style" aria-label="Style"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="8.5" cy="10" r="1.2" fill="currentColor"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="10" r="1.2" fill="currentColor"/><path d="M12 20.5a2.5 2.5 0 0 1 0-5h2"/></svg></button>
+            <button type="button" id="wb-actions-more" title="More actions" aria-label="More actions" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/></svg></button>
+            <div id="wb-actions-menu" class="ws-pop wb-menu hidden" role="menu">
+              <button type="button" id="wb-menu-select-all" role="menuitem"><span>Select all</span><kbd>Ctrl A</kbd></button>
+              <button type="button" id="wb-menu-fit" role="menuitem"><span>Zoom to fit</span><kbd>Shift 1</kbd></button>
+              <button type="button" id="wb-menu-export" role="menuitem"><span>Export as PNG</span></button>
+              <div class="ws-menu-sep" role="separator"></div>
+              <button type="button" id="clear-btn" class="is-danger" role="menuitem"><span>Clear board</span></button>
+            </div>
+          </div>
+
+          <div class="wb-tools wb-panel" role="toolbar" aria-label="Tools">
+          <button type="button" class="wb-tool" data-wb-tool="select" title="Select (V)" aria-label="Select" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l6.5 17 2.3-7.2L21 10.5z"/></svg></button>
+          <button type="button" class="wb-tool" data-wb-tool="hand" title="Hand (H)" aria-label="Hand" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/></svg></button>
+          <button type="button" class="wb-tool wb-tool-key" data-wb-tool="draw" title="Draw (D)" aria-label="Draw" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+          <button type="button" class="wb-tool" data-wb-tool="eraser" title="Eraser (E)" aria-label="Eraser" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 21-4.3-4.3a2.4 2.4 0 0 1 0-3.4l9.6-9.6a2.4 2.4 0 0 1 3.4 0l5.6 5.6a2.4 2.4 0 0 1 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg></button>
+          <button type="button" class="wb-tool" data-wb-tool="arrow" title="Arrow (A)" aria-label="Arrow" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5"/><path d="M9 5h10v10"/></svg></button>
+          <button type="button" class="wb-tool" data-wb-tool="text" title="Text (T)" aria-label="Text" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7V4.5h14V7"/><path d="M9.5 19.5h5"/><path d="M12 4.5v15"/></svg></button>
+          <button type="button" class="wb-tool" data-wb-tool="note" title="Note (N)" aria-label="Note" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 3.5H5.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V8.5z"/><path d="M15 3.5v5.5h5.5"/></svg></button>
+          <button type="button" class="wb-tool wb-tool-opt" data-wb-tool="image" title="Image" aria-label="Image" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><circle cx="9" cy="9" r="1.8"/><path d="m20.5 15-3.6-3.6a2 2 0 0 0-2.8 0L5.5 20"/></svg></button>
+          <button type="button" class="wb-tool wb-tool-opt" data-wb-tool="rect" title="Rectangle (R)" aria-label="Rectangle" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/></svg></button>
+            <button type="button" id="wb-more-btn" class="wb-tool wb-more-btn" title="More tools" aria-label="More tools" aria-expanded="false" aria-controls="toolbar-more-menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
+          </div>
+
+          <div id="toolbar-more-menu" class="ws-pop wb-more-menu hidden" role="menu" aria-label="More tools">
+            <div class="wb-more-grid">
+            <button type="button" class="wb-tool wb-more-item wb-only-narrow" data-wb-tool="image" title="Image" aria-label="Image"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><circle cx="9" cy="9" r="1.8"/><path d="m20.5 15-3.6-3.6a2 2 0 0 0-2.8 0L5.5 20"/></svg><span>Image</span></button>
+            <button type="button" class="wb-tool wb-more-item wb-only-narrow" data-wb-tool="rect" title="Rectangle" aria-label="Rectangle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/></svg><span>Rectangle</span><kbd>R</kbd></button>
+            <button type="button" class="wb-tool wb-more-item" data-wb-tool="ellipse" title="Ellipse" aria-label="Ellipse"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="7"/></svg><span>Ellipse</span><kbd>O</kbd></button>
+            <button type="button" class="wb-tool wb-more-item" data-wb-tool="triangle" title="Triangle" aria-label="Triangle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5 20.5 19h-17z"/></svg><span>Triangle</span></button>
+            <button type="button" class="wb-tool wb-more-item" data-wb-tool="diamond" title="Diamond" aria-label="Diamond"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 21 12l-9 9-9-9z"/></svg><span>Diamond</span></button>
+            <button type="button" class="wb-tool wb-more-item" data-wb-tool="star" title="Star" aria-label="Star"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg><span>Star</span></button>
+            <button type="button" class="wb-tool wb-more-item" data-wb-tool="line" title="Line" aria-label="Line"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5"/></svg><span>Line</span><kbd>L</kbd></button>
+            <button type="button" class="wb-tool wb-more-item" data-wb-tool="highlight" title="Highlighter" aria-label="Highlighter"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg><span>Highlighter</span></button>
+            <button type="button" class="wb-tool wb-more-item" data-wb-tool="laser" title="Laser" aria-label="Laser"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 21 9-9"/><path d="M15 4V2"/><path d="M15 16v-2"/><path d="M8 9h2"/><path d="M20 9h2"/><path d="m17.8 11.8 1.2 1.2"/><path d="m17.8 6.2 1.2-1.2"/><path d="m12.2 6.2-1.2-1.2"/></svg><span>Laser</span><kbd>K</kbd></button>
+            </div>
+            <div class="wb-more-label">AI tools</div>
+            <button type="button" class="wb-tool wb-ai-item" data-tool="sketch3d" data-wb-tool="sketch3d" id="btn-sketch3d" title="Sketch to 3D">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 3 7l9 4.5L21 7z"/><path d="m3 17 9 4.5 9-4.5"/><path d="m3 12 9 4.5 9-4.5"/></svg>
+              <span class="wb-ai-text"><span class="wb-ai-name">Sketch to 3D</span><span class="wb-ai-desc">Draw an object, get a 3D model</span></span>
+            </button>
+            <button type="button" class="wb-tool wb-ai-item" data-tool="mathgraph" data-wb-tool="mathgraph" id="btn-mathgraph" title="Graph math">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15c2-6 4-9 6-6s3 5 7-4"/></svg>
+              <span class="wb-ai-text"><span class="wb-ai-name" id="btn-mathgraph-label">Graph math</span><span class="wb-ai-desc">Handwrite an equation, see the plot</span></span>
+            </button>
+          </div>
+        </div>
+
+        <input type="file" id="wb-image-input" accept="image/*" hidden />
+
         <!-- AI Session Action Bar (for 3D Sketch & Math Graph delayed-trigger workflow) -->
-        <div id="ai-session-bar" class="ai-session-bar hidden" role="region" aria-label="AI Tool Controls">
+        <div id="ai-session-bar" class="ai-session-bar hidden" role="region" aria-label="AI tool controls">
           <div class="ai-session-left">
-            <span id="ai-session-badge" class="ai-session-badge">3D SKETCH</span>
+            <span id="ai-session-badge" class="ai-session-badge">3D sketch</span>
             <span id="ai-session-status" class="ai-session-status">Draw a shape on the board…</span>
           </div>
           <div class="ai-session-actions">
-            <label class="ai-auto-toggle" title="Automatically run after you pause drawing">
+            <label class="ai-auto-toggle" title="Run automatically after you pause drawing">
               <input type="checkbox" id="ai-auto-trigger-cb" checked />
               <span>Auto on pause</span>
             </label>
-            <button type="button" id="ai-session-clear-btn" class="ai-session-btn secondary" title="Clear pending sketch strokes">Clear</button>
-            <button type="button" id="ai-session-run-btn" class="ai-session-btn primary" title="Run AI conversion now">Convert Now</button>
+            <button type="button" id="ai-session-clear-btn" class="ai-session-btn secondary" title="Clear pending strokes">Clear</button>
+            <button type="button" id="ai-session-run-btn" class="ai-session-btn primary" title="Run now">Convert now</button>
           </div>
           <div class="ai-session-progress-track">
             <div id="ai-session-progress-fill" class="ai-session-progress-fill"></div>
           </div>
-        </div>
-
-        <!-- Hint bar -->
-        <div id="hint-bar">
-          <kbd>Ctrl+Z</kbd> Undo &nbsp;·&nbsp; <kbd>Ctrl+Y</kbd> Redo
         </div>
       </div>
 
@@ -691,14 +659,14 @@
           <!-- Top Video Control Bar (URL loader & Sample videos) -->
           <div class="video-toolbar">
             <div class="video-source-box">
-              <span class="source-label">Video URL:</span>
-              <input id="video-url-input" type="url" placeholder="Paste any video link (YouTube, Google Drive, MP4, web link)..." />
-              <button id="video-load-btn" class="v-btn primary-v-btn">Load Video</button>
+              <span class="source-label"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></span>
+              <input id="video-url-input" type="url" placeholder="Paste a YouTube, Drive or video link" />
+              <button id="video-load-btn" class="v-btn primary-v-btn">Play for everyone</button>
             </div>
 
             <div class="sample-videos-wrap">
               <select id="sample-videos-select" class="sample-select" aria-label="Select sample video">
-                <option value="" disabled selected>Sample Videos</option>
+                <option value="" disabled selected>Try a sample</option>
                 <optgroup label="YouTube Videos">
                   <option value="https://www.youtube.com/watch?v=aqz-KE-bpKQ">YouTube: Big Buck Bunny (4K)</option>
                   <option value="https://www.youtube.com/watch?v=Z4C82eyhwgU">YouTube: Caminandes</option>
@@ -742,10 +710,10 @@
             <!-- Autoplay restricted prompt if browser blocks playback -->
             <div id="video-autoplay-overlay" class="autoplay-overlay hidden">
               <div class="autoplay-card">
-                <div class="autoplay-icon">▶️</div>
-                <h3>Synchronized Playback Ready</h3>
-                <p>Click below to join the room's synchronized video and audio stream.</p>
-                <button id="unmute-play-btn" class="v-btn primary-v-btn">Join Video Stream</button>
+                <div class="autoplay-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></div>
+                <h3>The room is watching</h3>
+                <p>Your browser paused the sound. Join to watch in sync with everyone.</p>
+                <button id="unmute-play-btn" class="v-btn primary-v-btn">Join with sound</button>
               </div>
             </div>
           </div>
@@ -754,17 +722,17 @@
           <div id="room-sync-bar" class="room-sync-bar">
             <div class="sync-bar-left">
               <button id="room-play-pause-btn" class="sync-ctrl-btn" title="Toggle Play / Pause for everyone in room">
-                <span id="room-play-icon">▶️</span>
-                <span id="room-play-text">Play Room</span>
+                <span id="room-play-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></span>
+                <span id="room-play-text">Play</span>
               </button>
               <button id="skip-back-10-btn" class="sync-ctrl-btn skip-btn" title="Skip back 10 seconds for everyone in room">
-                ⏪ -10s
+                <span>−10s</span>
               </button>
               <button id="skip-forward-10-btn" class="sync-ctrl-btn skip-btn" title="Skip forward 10 seconds for everyone in room">
-                ⏩ +10s
+                <span>+10s</span>
               </button>
               <button id="skip-forward-30-btn" class="sync-ctrl-btn skip-btn" title="Skip forward 30 seconds for everyone in room">
-                ⏩ +30s
+                <span>+30s</span>
               </button>
             </div>
 
@@ -785,8 +753,8 @@
           <!-- Video Stage Footer Status & Theater Chat Toggle -->
           <div class="video-footer-bar">
             <div class="now-playing-info">
-              <span class="now-playing-tag" id="video-type-tag">WATCH PARTY</span>
-              <span id="video-title-display">No Video Loaded</span>
+              <span class="now-playing-tag" id="video-type-tag">Watch party</span>
+              <span id="video-title-display">Nothing playing yet</span>
             </div>
 
             <div class="playback-badge" id="video-status-badge">
@@ -797,7 +765,7 @@
             <!-- Pop in chat toggle button (visible when sidebar is collapsed) -->
             <button id="theater-chat-btn" class="theater-chat-toggle hidden" title="Expand Chat Sidebar">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-              <span>Show Chat</span>
+              <span>Chat</span>
               <span id="theater-chat-badge" class="chat-badge hidden">0</span>
             </button>
           </div>
@@ -820,13 +788,13 @@
                 <span class="meeting-status-dot"></span>
                 <span id="zoom-meeting-title">Video Call</span>
                 <span class="meeting-time-badge" id="zoom-call-duration">00:00</span>
-                <span class="sfu-badge" id="zoom-sfu-badge">⚡ High-Def WebRTC</span>
+                <span class="sfu-badge" id="zoom-sfu-badge">Live</span>
               </div>
               <div class="zoom-stage-top-actions">
-                <span id="zoom-grid-participants-badge" class="zoom-participants-pill">👥 1 in call</span>
+                <span id="zoom-grid-participants-badge" class="zoom-participants-pill">1 in call</span>
                 <button id="zoom-chat-toggle-btn" class="zoom-top-btn" title="Toggle Chat Sidebar">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                  <span>Show Chat</span>
+                  <span>Chat</span>
                   <span id="zoom-chat-badge" class="chat-badge hidden">0</span>
                 </button>
                 <button id="zoom-stage-fullscreen-btn" class="zoom-top-btn" title="Toggle Fullscreen">
@@ -845,20 +813,20 @@
               <div class="zoom-control-cluster">
                 <!-- 1. Toggle Microphone -->
                 <button id="zoom-call-mic-btn" class="zoom-call-control-btn unmuted" title="Mute/Unmute Mic">
-                  <div class="btn-icon-wrap" id="zoom-call-mic-icon">🎙️</div>
+                  <div class="btn-icon-wrap" id="zoom-call-mic-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
                   <span id="zoom-call-mic-label">Mute</span>
                 </button>
 
                 <!-- 2. Toggle Camera -->
                 <button id="zoom-call-cam-btn" class="zoom-call-control-btn cam-active" title="Start/Stop Video">
-                  <div class="btn-icon-wrap" id="zoom-call-cam-icon">📹</div>
-                  <span id="zoom-call-cam-label">Stop Video</span>
+                  <div class="btn-icon-wrap" id="zoom-call-cam-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/></svg></div>
+                  <span id="zoom-call-cam-label">Stop video</span>
                 </button>
 
                 <!-- 3. Screen Share Toggle -->
                 <button id="zoom-screen-share-btn" class="zoom-call-control-btn" title="Share Screen">
-                  <div class="btn-icon-wrap" id="zoom-screen-share-icon">🖥️</div>
-                  <span id="zoom-screen-share-label">Share Screen</span>
+                  <div class="btn-icon-wrap" id="zoom-screen-share-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+                  <span id="zoom-screen-share-label">Share screen</span>
                 </button>
               </div>
 
@@ -866,7 +834,7 @@
               <div class="zoom-end-cluster">
                 <button id="zoom-end-call-btn" class="zoom-btn-end-call" title="Leave Call">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-6-6 19.8 19.8 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg>
-                  <span>Leave Call</span>
+                  <span>Leave</span>
                 </button>
               </div>
             </div>
@@ -1297,6 +1265,7 @@
   <script src="config.js"></script>
   <script src="js/app.js"></script>
   <script src="js/landing.js"></script>
+  <script src="js/board.js"></script>
   <script src="js/ai-workspace.js"></script>
   <!-- AI Feature CDN Libraries -->
   <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
