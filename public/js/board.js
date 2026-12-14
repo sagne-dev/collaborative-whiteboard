@@ -91,8 +91,56 @@
   const toWorld = (sx, sy) => [(sx - view.x) / view.z, (sy - view.y) / view.z];
   const toScreen = (wx, wy) => [wx * view.z + view.x, wy * view.z + view.y];
 
+  // ── Pages ─────────────────────────────────────────────────────────────────
+  // The board is a fixed-width column of pages that only grows downward, so
+  // nobody gets lost: no scrolling up past page 1 or out to the sides.
+  // Everyone shares the same page width, so layouts line up on every screen.
+  const PAGE_W = 1400;
+  const PAGE_H = 900;
+  const MAX_ZOOM_FACTOR = 8;
+
+  const minZoom = () => (W ? W / PAGE_W : 1);
+  const maxZoom = () => minZoom() * MAX_ZOOM_FACTOR;
+
+  // Pages that hold something, plus one empty page below to keep writing on
+  function pageCount() {
+    let bottom = 0;
+    for (const s of state.strokes.values()) {
+      if (state.deleted.has(s.id)) continue;
+      const b = bounds(s);
+      if (b.y + b.h > bottom) bottom = b.y + b.h;
+    }
+    if (state.currentStroke) {
+      const b = bounds(state.currentStroke);
+      bottom = Math.max(bottom, b.y + b.h);
+    }
+    const used = Math.max(1, Math.ceil(bottom / PAGE_H));
+    return used + 1;
+  }
+
+  function clampView() {
+    if (!W || !H) return;
+    view.z = Math.min(maxZoom(), Math.max(minZoom(), view.z));
+    const pw = PAGE_W * view.z;
+    view.x = pw <= W ? (W - pw) / 2 : Math.min(0, Math.max(W - pw, view.x));
+    const ph = pageCount() * PAGE_H * view.z;
+    view.y = ph <= H ? 0 : Math.min(0, Math.max(H - ph, view.y));
+  }
+
+  function currentPage() {
+    const midWorldY = (H / 2 - view.y) / view.z;
+    return Math.min(pageCount(), Math.max(1, Math.floor(midWorldY / PAGE_H) + 1));
+  }
+
+  function goToPage(n) {
+    const total = pageCount();
+    const p = Math.min(total, Math.max(1, n));
+    view.y = -(p - 1) * PAGE_H * view.z;
+    onCamera();
+  }
+
   function zoomAt(sx, sy, nz) {
-    nz = Math.min(8, Math.max(0.1, nz));
+    nz = Math.min(maxZoom(), Math.max(minZoom(), nz));
     const [wx, wy] = toWorld(sx, sy);
     view.z = nz;
     view.x = sx - wx * nz;
@@ -100,9 +148,24 @@
     onCamera();
   }
 
-  function onCamera() {
+  function updatePageUI() {
     const label = $('wb-zoom-label');
-    if (label) label.textContent = `${Math.round(view.z * 100)}%`;
+    // 100% means "page fits the screen width"
+    if (label) label.textContent = `${Math.round((view.z / minZoom()) * 100)}%`;
+    const total = pageCount();
+    const cur = currentPage();
+    const pl = $('wb-page-label');
+    const pageText = `Page ${cur} of ${total}`;
+    if (pl && pl.textContent !== pageText) pl.textContent = pageText;
+    const up = $('wb-page-up');
+    const down = $('wb-page-down');
+    if (up) up.disabled = cur <= 1 && view.y >= -1;
+    if (down) down.disabled = cur >= total;
+  }
+
+  function onCamera() {
+    clampView();
+    updatePageUI();
     placeAllCursors();
     if (editing) positionEditor();
     render();
@@ -434,11 +497,43 @@
     const oy = ((view.y % s) + s) % s;
     ctx.fillStyle = isDark() ? 'rgba(255, 255, 255, 0.075)' : 'rgba(0, 0, 0, 0.085)';
     const r = Math.max(0.7, Math.min(1.2, view.z));
+    const [left] = toScreen(0, 0);
+    const [right] = toScreen(PAGE_W, 0);
     for (let x = ox; x < W; x += s) {
+      if (x < left || x > right) continue;
       for (let y = oy; y < H; y += s) {
         ctx.fillRect(x - r / 2, y - r / 2, r, r);
       }
     }
+  }
+
+  function drawPageBreaks() {
+    const total = pageCount();
+    const [left] = toScreen(0, 0);
+    const [right] = toScreen(PAGE_W, 0);
+    ctx.save();
+    ctx.font = `500 12px ${FONT_FAMILY}`;
+    ctx.textBaseline = 'middle';
+    for (let k = 1; k < total; k++) {
+      const [, y] = toScreen(0, k * PAGE_H);
+      if (y < -20 || y > H + 20) continue;
+      ctx.strokeStyle = isDark() ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.14)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(left, y);
+      ctx.lineTo(right, y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const label = `Page ${k + 1}`;
+      const tw = ctx.measureText(label).width;
+      const lx = left + 16;
+      ctx.fillStyle = isDark() ? '#101011' : '#f9fafb';
+      ctx.fillRect(lx - 6, y - 9, tw + 12, 18);
+      ctx.fillStyle = isDark() ? 'rgba(255, 255, 255, 0.45)' : 'rgba(0, 0, 0, 0.45)';
+      ctx.fillText(label, lx, y);
+    }
+    ctx.restore();
   }
 
   const ACCENT = '#4465e9';
@@ -526,6 +621,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
     drawGrid();
+    drawPageBreaks();
 
     ctx.save();
     ctx.translate(view.x, view.y);
@@ -549,18 +645,28 @@
     drawSelection();
     drawMarquee();
     drawLasers(now);
+    updatePageUI();
     state.dirty = false;
   }
 
   function resize() {
     const r = wrap.getBoundingClientRect();
     if (!r.width || !r.height) return;
+    // Keep the same zoom relative to "fit width" and the same spot on the page
+    const prevW = W;
+    const rel = prevW ? view.z / (prevW / PAGE_W) : 1;
+    const topWorldY = prevW ? -view.y / view.z : 0;
     W = r.width; H = r.height;
+    view.z = minZoom() * rel;
+    view.y = -topWorldY * view.z;
     dpr = window.devicePixelRatio || 1;
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     canvas.style.width = `${W}px`;
     canvas.style.height = `${H}px`;
+    clampView();
+    updatePageUI();
+    placeAllCursors();
     render();
   }
 
@@ -903,7 +1009,7 @@
       const [a, b] = [...pointers.values()];
       const dist = Math.hypot(a[0] - b[0], a[1] - b[1]);
       const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      const nz = Math.min(8, Math.max(0.1, pinch.z * (dist / pinch.dist)));
+      const nz = Math.min(maxZoom(), Math.max(minZoom(), pinch.z * (dist / pinch.dist)));
       // keep the world point under the original midpoint under the current midpoint
       const wx = (pinch.mid[0] - pinch.vx) / pinch.z;
       const wy = (pinch.mid[1] - pinch.vy) / pinch.z;
@@ -1082,8 +1188,9 @@
     if (e.ctrlKey || e.metaKey) {
       zoomAt(sx, sy, view.z * Math.exp(-e.deltaY * 0.01));
     } else {
-      view.x -= e.deltaX;
-      view.y -= e.deltaY;
+      // Shift + wheel is a sideways scroll on most mice; only useful when zoomed in
+      view.x -= e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
+      view.y -= e.shiftKey && !e.deltaX ? 0 : e.deltaY;
       onCamera();
     }
   }, { passive: false });
@@ -1189,14 +1296,11 @@
     return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
   }
 
+  // Fit the page width and jump to the page you're on
   function zoomToFit() {
-    const b = contentBounds(visibleShapes());
-    if (!b) { view.x = 0; view.y = 0; view.z = 1; onCamera(); return; }
-    const pad = 80;
-    const z = Math.min(2, Math.max(0.1, Math.min((W - pad * 2) / Math.max(1, b.w), (H - pad * 2 - 120) / Math.max(1, b.h))));
-    view.z = z;
-    view.x = W / 2 - (b.x + b.w / 2) * z;
-    view.y = (H - 100) / 2 - (b.y + b.h / 2) * z;
+    const page = currentPage();
+    view.z = minZoom();
+    view.y = -(page - 1) * PAGE_H * view.z;
     onCamera();
   }
 
@@ -1385,7 +1489,7 @@
     if (mod && e.key.toLowerCase() === 'a') { e.preventDefault(); selectAll(); return; }
     if (mod && (e.key === '=' || e.key === '+')) { e.preventDefault(); zoomAt(W / 2, H / 2, view.z * 1.25); return; }
     if (mod && e.key === '-') { e.preventDefault(); zoomAt(W / 2, H / 2, view.z / 1.25); return; }
-    if (e.shiftKey && e.key === ')') { zoomAt(W / 2, H / 2, 1); return; }
+    if (e.shiftKey && e.key === ')') { zoomAt(W / 2, H / 2, minZoom()); return; }
     if (e.shiftKey && e.key === '!') { zoomToFit(); return; }
     if (e.key === 'Delete' || e.key === 'Backspace') { if (selected.size) { e.preventDefault(); deleteSelection(); } return; }
     if (e.key === 'Escape') { setSelection([]); setTool('select'); return; }
@@ -1454,8 +1558,15 @@
     $('wb-delete')?.addEventListener('click', deleteSelection);
     $('wb-duplicate')?.addEventListener('click', duplicateSelection);
     $('wb-zoom-in')?.addEventListener('click', () => zoomAt(W / 2, H / 2, view.z * 1.25));
+    $('wb-page-up')?.addEventListener('click', () => {
+      // First press returns to the top of this page, the next goes to the page above
+      const p = currentPage();
+      const atTop = view.y >= -(p - 1) * PAGE_H * view.z - 2;
+      goToPage(atTop ? p - 1 : p);
+    });
+    $('wb-page-down')?.addEventListener('click', () => goToPage(currentPage() + 1));
     $('wb-zoom-out')?.addEventListener('click', () => zoomAt(W / 2, H / 2, view.z / 1.25));
-    $('wb-zoom-label')?.addEventListener('click', () => zoomAt(W / 2, H / 2, 1));
+    $('wb-zoom-label')?.addEventListener('click', () => zoomAt(W / 2, H / 2, minZoom()));
 
     const menuAction = (id, fn) => $(id)?.addEventListener('click', () => { closeMenus(); fn(); });
     menuAction('wb-menu-select-all', selectAll);
