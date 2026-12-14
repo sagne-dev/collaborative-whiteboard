@@ -91,68 +91,56 @@
   const toWorld = (sx, sy) => [(sx - view.x) / view.z, (sy - view.y) / view.z];
   const toScreen = (wx, wy) => [wx * view.z + view.x, wy * view.z + view.y];
 
-  // ── Pages ─────────────────────────────────────────────────────────────────
-  // The board is a stack of pages shown one at a time, like slides. Every
-  // screen shows exactly one whole page; scrolling or swiping moves to the
-  // next one. Pages have one shape for everyone so drawings line up on any
-  // device. There is always one empty page after the last page with content.
-  const PAGE_W = 1400;
-  const PAGE_H = 900;
-  const PAGE_PAD = 12;      // breathing room around the page, in screen px
+  // ── Board ─────────────────────────────────────────────────────────────────
+  // One board with no edges: you can write anywhere on your screen. Everyone
+  // looks at the same centre point, and each screen zooms out just enough to
+  // show everything anyone has written, so a phone sees what a computer wrote
+  // (and the other way round). To start over, clear the board.
+  const PAGE_W = 1800;          // the area every screen shows at least
+  const PAGE_H = 840;
+  const CX = PAGE_W / 2;        // shared centre of the board
+  const CY = PAGE_H / 2;
   const MAX_ZOOM_FACTOR = 8;
-  let page = 1;
+  const ext = { x: PAGE_W / 2, y: PAGE_H / 2 }; // half-size of everything written
 
-  const pageTop = (n = page) => (n - 1) * PAGE_H;
-  const fitZoom = () => (W && H ? Math.min((W - PAGE_PAD * 2) / PAGE_W, (H - PAGE_PAD * 2) / PAGE_H) : 1);
+  const pageTop = () => 0;
+  const fitZoom = () => (W && H ? Math.min(W / PAGE_W, H / PAGE_H, W / (2 * ext.x), H / (2 * ext.y)) : 1);
   const minZoom = fitZoom;
   const maxZoom = () => fitZoom() * MAX_ZOOM_FACTOR;
   const isZoomedIn = () => view.z > fitZoom() * 1.02;
 
-  // Pages that hold something, plus one empty page after them
-  function pageCount() {
-    let bottom = 0;
-    for (const s of state.strokes.values()) {
-      if (state.deleted.has(s.id)) continue;
-      const b = bounds(s);
-      if (b.y + b.h > bottom) bottom = b.y + b.h;
-    }
-    if (state.currentStroke) {
-      const b = bounds(state.currentStroke);
-      bottom = Math.max(bottom, b.y + b.h);
-    }
-    const used = Math.max(1, Math.ceil((bottom - 0.5) / PAGE_H));
-    return used + 1;
-  }
+  // The part of the board your screen shows when fully zoomed out
+  const rL = () => CX - W / (2 * fitZoom());
+  const rR = () => CX + W / (2 * fitZoom());
+  const rT = () => CY - H / (2 * fitZoom());
+  const rB = () => CY + H / (2 * fitZoom());
 
-  // Keep the current page on screen: centred when it fits, edge-clamped when zoomed in
+  // Zoomed out: centred on the board. Zoomed in: you can move around, but not past it.
   function clampView() {
     if (!W || !H) return;
     view.z = Math.min(maxZoom(), Math.max(minZoom(), view.z));
-    const pw = PAGE_W * view.z;
-    const ph = PAGE_H * view.z;
-    view.x = pw <= W ? (W - pw) / 2 : Math.min(0, Math.max(W - pw, view.x));
-    let py = view.y + pageTop() * view.z; // screen y of the page's top edge
-    py = ph <= H ? (H - ph) / 2 : Math.min(0, Math.max(H - ph, py));
-    view.y = py - pageTop() * view.z;
+    view.x = Math.min(-rL() * view.z, Math.max(W - rR() * view.z, view.x));
+    view.y = Math.min(-rT() * view.z, Math.max(H - rB() * view.z, view.y));
   }
 
-  function currentPage() { return page; }
-
-  function goToPage(n) {
-    const p = Math.min(pageCount(), Math.max(1, n));
-    if (editing) finishEditing();
-    page = p;
-    view.z = fitZoom();
-    view.y = -pageTop() * view.z;
-    onCamera();
-    flashPage();
-  }
-
-  // A short fade so the jump to another page reads as a page turn
-  function flashPage() {
-    canvas.classList.remove('is-turning');
-    void canvas.offsetWidth;
-    canvas.classList.add('is-turning');
+  // Zoom out further when someone has written beyond what this screen shows
+  // (or back in after the board is cleared)
+  function updateExtents() {
+    if (!W || !H || drag || pinch) return;
+    let ex = PAGE_W / 2, ey = PAGE_H / 2;
+    for (const sh of visibleShapes()) {
+      const b = bounds(sh);
+      ex = Math.max(ex, CX - b.x, b.x + b.w - CX);
+      ey = Math.max(ey, CY - b.y, b.y + b.h - CY);
+    }
+    if (ex === ext.x && ey === ext.y) return;
+    const before = fitZoom();
+    const wasFit = view.z <= before * 1.001;
+    ext.x = ex; ext.y = ey;
+    if (wasFit) view.z = fitZoom();
+    clampView();
+    placeAllCursors();
+    if (editing) positionEditor();
   }
 
   function zoomAt(sx, sy, nz) {
@@ -164,24 +152,17 @@
     onCamera();
   }
 
-  // Clamp a world point into the current page so nothing spills onto the next one
+  // Keep a world point within the part of the board this screen can show
   function clampToPage(x, y) {
-    return [Math.min(PAGE_W, Math.max(0, x)), Math.min(pageTop() + PAGE_H, Math.max(pageTop(), y))];
+    return [Math.min(rR(), Math.max(rL(), x)), Math.min(rB(), Math.max(rT(), y))];
   }
-  const insidePage = (x, y) => x >= 0 && x <= PAGE_W && y >= pageTop() && y <= pageTop() + PAGE_H;
+  const insidePage = (x, y) => x >= rL() && x <= rR() && y >= rT() && y <= rB();
 
   function updatePageUI() {
     const label = $('wb-zoom-label');
-    // 100% means "the whole page fits the screen"
-    if (label) label.textContent = `${Math.round((view.z / fitZoom()) * 100)}%`;
-    const total = pageCount();
-    const pl = $('wb-page-label');
-    const pageText = `Page ${page} of ${Math.max(total, page)}`;
-    if (pl && pl.textContent !== pageText) pl.textContent = pageText;
-    const up = $('wb-page-up');
-    const down = $('wb-page-down');
-    if (up) up.disabled = page <= 1;
-    if (down) down.disabled = page >= total;
+    // Real scale: about 100% on a computer, lower on a phone (zoomed out to fit)
+    const text = `${Math.round(view.z * 100)}%`;
+    if (label && label.textContent !== text) label.textContent = text;
   }
 
   function onCamera() {
@@ -510,51 +491,15 @@
     c.restore();
   }
 
-  // Screen rectangle of the current page
-  function pageRect() {
-    const [x, y] = toScreen(0, pageTop());
-    return { x, y, w: PAGE_W * view.z, h: PAGE_H * view.z };
-  }
-
-  // Backdrop around the page, the page sheet itself, and its dot grid
+  // The board is the whole screen: one plain surface with no edges
   function drawPageSheet() {
-    const pr = pageRect();
-    ctx.fillStyle = isDark() ? '#0a0a0b' : '#e9ebee';
+    ctx.fillStyle = isDark() ? '#101011' : '#f9fafb';
     ctx.fillRect(0, 0, W, H);
-    ctx.save();
-    ctx.shadowColor = isDark() ? 'rgba(0, 0, 0, 0.6)' : 'rgba(0, 0, 0, 0.12)';
-    ctx.shadowBlur = 18;
-    ctx.shadowOffsetY = 2;
-    ctx.fillStyle = isDark() ? '#141416' : '#ffffff';
-    ctx.beginPath();
-    if (typeof ctx.roundRect === 'function') ctx.roundRect(pr.x, pr.y, pr.w, pr.h, 10);
-    else ctx.rect(pr.x, pr.y, pr.w, pr.h);
-    ctx.fill();
-    ctx.restore();
-
-    ctx.save();
-    clipToPage();
-    let step = 24;
-    while (step * view.z < 14) step *= 2;
-    const s = step * view.z;
-    ctx.fillStyle = isDark() ? 'rgba(255, 255, 255, 0.07)' : 'rgba(0, 0, 0, 0.08)';
-    const r = Math.max(0.7, Math.min(1.2, view.z * 1.4));
-    // Dots are anchored to the page corner, starting at the first one on screen
-    const x0 = pr.x + Math.max(0, Math.ceil(-pr.x / s)) * s;
-    const y0 = pr.y + Math.max(0, Math.ceil(-pr.y / s)) * s;
-    for (let x = x0; x < Math.min(W, pr.x + pr.w); x += s) {
-      for (let y = y0; y < Math.min(H, pr.y + pr.h); y += s) {
-        ctx.fillRect(x - r / 2, y - r / 2, r, r);
-      }
-    }
-    ctx.restore();
   }
 
   function clipToPage() {
-    const pr = pageRect();
     ctx.beginPath();
-    if (typeof ctx.roundRect === 'function') ctx.roundRect(pr.x, pr.y, pr.w, pr.h, 10);
-    else ctx.rect(pr.x, pr.y, pr.w, pr.h);
+    ctx.rect(0, 0, W, H);
     ctx.clip();
   }
 
@@ -642,10 +587,11 @@
     if (!W || !H) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
+    updateExtents();
     drawPageSheet();
 
     ctx.save();
-    clipToPage(); // only the current page is ever visible
+    clipToPage(); // nothing outside the board is drawn
     ctx.translate(view.x, view.y);
     ctx.scale(view.z, view.z);
     const erasing = drag && drag.mode === 'erase' ? drag.hits : null;
@@ -674,10 +620,10 @@
   function resize() {
     const r = wrap.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    // Keep the same zoom relative to "whole page" and the same spot in view
+    // Keep the same zoom relative to "whole board" and the same spot in view
     const had = W && H;
     const rel = had ? view.z / fitZoom() : 1;
-    const centre = had ? toWorld(W / 2, H / 2) : [PAGE_W / 2, pageTop() + PAGE_H / 2];
+    const centre = had ? toWorld(W / 2, H / 2) : [CX, CY];
     W = r.width; H = r.height;
     view.z = fitZoom() * rel;
     view.x = W / 2 - centre[0] * view.z;
@@ -904,7 +850,7 @@
       if (drag && drag.mode === 'freehand') state.currentStroke = null;
       drag = null;
       const [a, b] = [...pointers.values()];
-      pinch = { dist: Math.hypot(a[0] - b[0], a[1] - b[1]), mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], last: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], z: view.z, vx: view.x, vy: view.y };
+      pinch = { dist: Math.hypot(a[0] - b[0], a[1] - b[1]), mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], z: view.z, vx: view.x, vy: view.y };
       render();
       return;
     }
@@ -912,10 +858,10 @@
 
     if (editing) finishEditing();
     const [sx, sy] = localXY(e);
-    const [wx, wy] = toWorld(sx, sy);
+    let [wx, wy] = toWorld(sx, sy);
 
     if (e.button === 1 || spaceDown || tool === 'hand') {
-      drag = { mode: 'pan', sx, sy, vx: view.x, vy: view.y, zoomed: isZoomedIn() };
+      drag = { mode: 'pan', sx, sy, vx: view.x, vy: view.y };
       wrap.classList.add('is-panning');
       return;
     }
@@ -959,9 +905,9 @@
       return;
     }
 
-    // Tapping the margin around the page doesn't start a drawing
+    // Drawing can start anywhere on screen
     const CREATES = FREEHAND.has(tool) || GEO.has(tool) || ['arrow', 'line', 'text', 'note'].includes(tool);
-    if (CREATES && !insidePage(wx, wy)) return;
+    if (CREATES) [wx, wy] = clampToPage(wx, wy);
 
     if (FREEHAND.has(tool)) {
       if (window._aiOnStrokeStart) window._aiOnStrokeStart(state.tool);
@@ -1002,17 +948,17 @@
 
     if (tool === 'text') {
       const fs = fontPx(style.size);
-      const [tx, ty] = clampToPage(Math.min(wx, PAGE_W - fs), Math.min(wy - fs * 0.6, pageTop() + PAGE_H - fs * 1.3));
+      const [tx, ty] = clampToPage(Math.min(wx, rR() - fs), Math.min(wy - fs * 0.6, rB() - fs * 1.3));
       const s = baseShape({ type: 'text', x: tx, y: ty, text: '' });
       startEditing(s, true);
       return;
     }
 
     if (tool === 'note') {
-      // Note box grows with the chosen size so big text gets a big note, but always fits the page
-      const side = Math.min(PAGE_H - 40, Math.max(120, Math.round(200 * noteFontPx({ size: style.size }) / 20)));
-      const nx = Math.min(PAGE_W - side, Math.max(0, wx - side / 2));
-      const ny = Math.min(pageTop() + PAGE_H - side, Math.max(pageTop(), wy - side / 2));
+      // Note box grows with the chosen size so big text gets a big note, but always fits on screen
+      const side = Math.min(rB() - rT() - 40, Math.max(120, Math.round(200 * noteFontPx({ size: style.size }) / 20)));
+      const nx = Math.min(rR() - side, Math.max(rL(), wx - side / 2));
+      const ny = Math.min(rB() - side, Math.max(rT(), wy - side / 2));
       const s = baseShape({ type: 'sticky', x: nx, y: ny, w: side, h: side, text: '' });
       delete s.dash;
       startEditing(s, true);
@@ -1040,7 +986,6 @@
       const [a, b] = [...pointers.values()];
       const dist = Math.hypot(a[0] - b[0], a[1] - b[1]);
       const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      pinch.last = mid;
       const nz = Math.min(maxZoom(), Math.max(minZoom(), pinch.z * (dist / pinch.dist)));
       // keep the world point under the original midpoint under the current midpoint
       const wx = (pinch.mid[0] - pinch.vx) / pinch.z;
@@ -1066,7 +1011,7 @@
       case 'freehand': {
         const pts = state.currentStroke.points;
         const last = pts[pts.length - 1];
-        const [px, py] = clampToPage(wx, wy); // ink stops at the page edge
+        const [px, py] = clampToPage(wx, wy); // ink stops at the board edge
         if (Math.hypot(px - last[0], py - last[1]) * view.z > 1.2) pts.push([Math.round(px * 10) / 10, Math.round(py * 10) / 10]);
         render();
         break;
@@ -1085,11 +1030,11 @@
         let dx = wx - drag.last[0], dy = wy - drag.last[1];
         if (!drag.moved && Math.hypot(wx - drag.start[0], wy - drag.start[1]) * view.z < 3) break;
         if (!drag.moved) drag.before = [...selected].map((id) => clone(state.strokes.get(id)));
-        // Don't let the selection be dragged off this page onto another one
+        // Don't let the selection be dragged off the board
         const sb = contentBounds([...selected].map((id) => state.strokes.get(id)).filter(Boolean));
-        if (sb && sb.w <= PAGE_W && sb.h <= PAGE_H) {
-          dx = Math.min(PAGE_W - (sb.x + sb.w), Math.max(-sb.x, dx));
-          dy = Math.min(pageTop() + PAGE_H - (sb.y + sb.h), Math.max(pageTop() - sb.y, dy));
+        if (sb && sb.w <= rR() - rL() && sb.h <= rB() - rT()) {
+          dx = Math.min(rR() - (sb.x + sb.w), Math.max(rL() - sb.x, dx));
+          dy = Math.min(rB() - (sb.y + sb.h), Math.max(rT() - sb.y, dy));
         }
         drag.moved = true;
         drag.last = [drag.last[0] + dx, drag.last[1] + dy];
@@ -1155,11 +1100,7 @@
     pointers.delete(e.pointerId);
     if (pinch) {
       if (pointers.size < 2) {
-        // Two-finger swipe up/down at full-page zoom turns the page
-        const dy = pinch.last[1] - pinch.mid[1];
-        const wasFit = pinch.z <= fitZoom() * 1.02 && !isZoomedIn();
         pinch = null;
-        if (wasFit && Math.abs(dy) > 60) goToPage(page + (dy < 0 ? 1 : -1));
       }
       return;
     }
@@ -1167,13 +1108,6 @@
     const d = drag;
     drag = null;
     wrap.classList.remove('is-panning');
-    if (d.mode === 'pan' && !d.zoomed) {
-      // Dragging with the hand tool at full-page zoom works like a swipe
-      const [, sy] = localXY(e);
-      const dy = sy - d.sy;
-      if (Math.abs(dy) > 60) goToPage(page + (dy < 0 ? 1 : -1));
-      return;
-    }
 
     switch (d.mode) {
       case 'freehand': {
@@ -1208,8 +1142,8 @@
         if (p.type === 'geo') {
           if (p.w * view.z < 6 && p.h * view.z < 6) {
             p.w = 160; p.h = 110;
-            p.x = Math.min(PAGE_W - 160, Math.max(0, d.start[0] - 80));
-            p.y = Math.min(pageTop() + PAGE_H - 110, Math.max(pageTop(), d.start[1] - 55));
+            p.x = Math.min(rR() - 160, Math.max(rL(), d.start[0] - 80));
+            p.y = Math.min(rB() - 110, Math.max(rT(), d.start[1] - 55));
           }
         } else if (Math.hypot(p.points[1][0] - p.points[0][0], p.points[1][1] - p.points[0][1]) * view.z < 6) {
           render();
@@ -1236,29 +1170,16 @@
   canvas.addEventListener('pointercancel', onPointerUp);
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  let wheelAcc = 0, wheelLastAt = 0, wheelTurnAt = 0;
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
     const [sx, sy] = localXY(e);
     if (e.ctrlKey || e.metaKey) {
       zoomAt(sx, sy, view.z * Math.exp(-e.deltaY * 0.01));
-    } else if (isZoomedIn()) {
-      // Zoomed in: scroll around inside this page only
+    } else {
+      // Scrolling only moves around when zoomed in; the whole board is otherwise already in view
       view.x -= e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
       view.y -= e.shiftKey && !e.deltaX ? 0 : e.deltaY;
       onCamera();
-    } else {
-      // Whole page in view: scrolling turns the page, one page per gesture
-      const now = performance.now();
-      if (now - wheelTurnAt < 450) return;
-      wheelAcc = now - wheelLastAt > 200 ? e.deltaY : wheelAcc + e.deltaY;
-      wheelLastAt = now;
-      if (Math.abs(wheelAcc) > 60) {
-        const next = page + (wheelAcc > 0 ? 1 : -1);
-        wheelAcc = 0;
-        wheelTurnAt = now;
-        if (next >= 1 && next <= pageCount()) goToPage(next);
-      }
     }
   }, { passive: false });
 
@@ -1292,12 +1213,12 @@
     if (!file || !file.type.startsWith('image/')) return;
     try {
       const { url, w, h } = await fileToDataUrl(file);
-      // Fit the picture on the current page
-      const scale = Math.min(1, (PAGE_W * 0.5) / w, (PAGE_H * 0.7) / h);
+      // Fit the picture on the board
+      const scale = Math.min(1, ((rR() - rL()) * 0.5) / w, ((rB() - rT()) * 0.7) / h);
       const iw = w * scale, ih = h * scale;
       const [cx, cy] = clampToPage(...(at || viewCenter()));
-      const ix = Math.min(PAGE_W - iw, Math.max(0, cx - iw / 2));
-      const iy = Math.min(pageTop() + PAGE_H - ih, Math.max(pageTop(), cy - ih / 2));
+      const ix = Math.min(rR() - iw, Math.max(rL(), cx - iw / 2));
+      const iy = Math.min(rB() - ih, Math.max(rT(), cy - ih / 2));
       const s = baseShape({ type: 'image', src: url, x: ix, y: iy, w: iw, h: ih });
       delete s.dash; delete s.size;
       commitCreate(s);
@@ -1366,11 +1287,9 @@
     return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
   }
 
-  // Fit the page width and jump to the page you're on
+  // Show the whole board
   function zoomToFit() {
-    const page = currentPage();
-    view.z = minZoom();
-    view.y = -(page - 1) * PAGE_H * view.z;
+    view.z = fitZoom();
     onCamera();
   }
 
@@ -1536,7 +1455,6 @@
     if (!c || !c.el || c.wx == null) return;
     const [x, y] = toScreen(c.wx, c.wy);
     c.el.style.transform = `translate(${x}px, ${y}px)`;
-    // Only show people who are on the same page as you
     c.el.style.visibility = insidePage(c.wx, c.wy) ? 'visible' : 'hidden';
   }
   function placeAllCursors() {
@@ -1565,8 +1483,6 @@
     if (e.shiftKey && e.key === '!') { zoomToFit(); return; }
     if (e.key === 'Delete' || e.key === 'Backspace') { if (selected.size) { e.preventDefault(); deleteSelection(); } return; }
     if (e.key === 'Escape') { setSelection([]); setTool('select'); return; }
-    if (e.key === 'PageDown' || (e.key === 'ArrowDown' && !selected.size)) { e.preventDefault(); goToPage(page + 1); return; }
-    if (e.key === 'PageUp' || (e.key === 'ArrowUp' && !selected.size)) { e.preventDefault(); goToPage(page - 1); return; }
     if (e.key === 'Enter' && selected.size === 1) {
       const s = state.strokes.get([...selected][0]);
       if (s && (kindOf(s) === 'text' || kindOf(s) === 'sticky')) { e.preventDefault(); startEditing(s, false); }
@@ -1632,8 +1548,6 @@
     $('wb-delete')?.addEventListener('click', deleteSelection);
     $('wb-duplicate')?.addEventListener('click', duplicateSelection);
     $('wb-zoom-in')?.addEventListener('click', () => zoomAt(W / 2, H / 2, view.z * 1.25));
-    $('wb-page-up')?.addEventListener('click', () => goToPage(page - 1));
-    $('wb-page-down')?.addEventListener('click', () => goToPage(page + 1));
     $('wb-zoom-out')?.addEventListener('click', () => zoomAt(W / 2, H / 2, view.z / 1.25));
     $('wb-zoom-label')?.addEventListener('click', () => zoomAt(W / 2, H / 2, minZoom()));
 

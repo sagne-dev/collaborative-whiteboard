@@ -1656,28 +1656,7 @@ body.light-theme #board-screen {
   font-variant-numeric: tabular-nums;
 }
 
-/* Page navigation inside the zoom pill */
-#board-screen .wb-zoom-sep {
-  width: 1px;
-  height: 18px;
-  margin: 0 4px;
-  background: var(--ws-line-2);
-}
-#board-screen .wb-page-label {
-  padding: 0 4px;
-  color: var(--ws-fg);
-  font: 500 12.5px var(--ws-font);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-#board-screen .wb-zoom button:disabled { opacity: 0.35; cursor: default; background: transparent; }
-
-/* One page per screen: brief fade when turning to another page */
-#board-screen #canvas.is-turning { animation: wb-page-turn 0.28s var(--ws-ease); }
-@keyframes wb-page-turn { from { opacity: 0.35; } to { opacity: 1; } }
-#board-screen #canvas-wrap { background: #0a0a0b; }
+/* The board sits on a quiet backdrop */
+#board-screen #canvas-wrap { background: #101011; }
 [data-theme="light"] #board-screen #canvas-wrap,
-body.light-theme #board-screen #canvas-wrap { background: #e9ebee; }
-@media (prefers-reduced-motion: reduce) {
-  #board-screen #canvas.is-turning { animation: none; }
-}
+body.light-theme #board-screen #canvas-wrap { background: #f9fafb; }
