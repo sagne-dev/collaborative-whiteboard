@@ -804,6 +804,7 @@ function handleMessage(msg) {
     case 'ai_workspace_response':
     case 'ai_workspace_status':
     case 'ai_workspace_clear':
+    case 'ai_workspace_open':
     case 'ai_workspace_mode':
     case 'ai_workspace_model': {
       if (window._aiWorkspaceHandleEvent) {

@@ -7766,6 +7766,19 @@ html[data-theme="light"] #aiworkspace-view {
   border-color: var(--ai-border-hover);
 }
 
+/* New chat: icon only */
+.ai-topbar-btn.ai-topbar-newchat {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  justify-content: center;
+  color: var(--ai-text-main);
+}
+.ai-topbar-btn.ai-topbar-newchat:focus-visible {
+  outline: 2px solid var(--ai-border-hover);
+  outline-offset: 2px;
+}
+
 .ai-topbar-history-btn {
   background: var(--ai-surface);
   border: 1px solid var(--ai-border);

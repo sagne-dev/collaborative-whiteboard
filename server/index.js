@@ -99,6 +99,7 @@ function getRoom(roomId) {
         mode         : 'chat',
         model        : 'flash-lite',
         isGenerating : false,
+        history      : [],
       },
     });
   }
@@ -125,8 +126,9 @@ function loadRoom(roomId) {
             mode         : parsed.aiWorkspace.mode || 'chat',
             model        : parsed.aiWorkspace.model || 'flash-lite',
             isGenerating : false,
+            history      : Array.isArray(parsed.aiWorkspace.history) ? parsed.aiWorkspace.history : [],
           }
-        : { messages: [], mode: 'chat', model: 'flash-lite', isGenerating: false },
+        : { messages: [], mode: 'chat', model: 'flash-lite', isGenerating: false, history: [] },
     };
   } catch {
     return {
@@ -134,7 +136,7 @@ function loadRoom(roomId) {
       deleted     : [],
       video       : null,
       chat        : [],
-      aiWorkspace : { messages: [], mode: 'chat', model: 'flash-lite', isGenerating: false },
+      aiWorkspace : { messages: [], mode: 'chat', model: 'flash-lite', isGenerating: false, history: [] },
     };
   }
 }
@@ -152,6 +154,7 @@ function saveRoom(roomId) {
       messages: (room.aiWorkspace?.messages || []).slice(-100),
       mode: room.aiWorkspace?.mode || 'chat',
       model: room.aiWorkspace?.model || 'flash-lite',
+      history: room.aiWorkspace?.history || [],
     },
   };
   try {
@@ -1099,6 +1102,28 @@ function sanitizeShape(src, base) {
   return out;
 }
 
+// ─── Shared AI chat history ────────────────────────────────────────────────────
+// When someone starts a new AI chat, the old one is kept in the room's history
+// so anyone can reopen it. It lives as long as the room: once everyone has
+// left, the room (and its history) is deleted.
+const AI_HISTORY_MAX = 30;
+
+function archiveAiChat(room) {
+  const ai = room.aiWorkspace;
+  if (!Array.isArray(ai.history)) ai.history = [];
+  const messages = (ai.messages || []).filter(m => m && m.content !== undefined);
+  const firstUser = messages.find(m => m.role === 'user' && (m.content || '').trim());
+  if (!firstUser) return;
+  const title = firstUser.content.trim().replace(/\s+/g, ' ');
+  ai.history.unshift({
+    id        : generateId(),
+    title     : title.length > 60 ? title.slice(0, 57) + '…' : title,
+    createdAt : firstUser.timestamp || firstUser.createdAt || Date.now(),
+    messages,
+  });
+  ai.history = ai.history.slice(0, AI_HISTORY_MAX);
+}
+
 function broadcast(room, message, excludeWs = null) {
   const raw = JSON.stringify(message);
   for (const [, user] of room.users) {
@@ -1203,6 +1228,7 @@ wss.on('connection', (ws) => {
             mode         : room.aiWorkspace?.mode || 'chat',
             model        : room.aiWorkspace?.model || 'flash-lite',
             isGenerating : !!room.aiWorkspace?.isGenerating,
+            history      : room.aiWorkspace?.history || [],
           },
         });
 
@@ -1325,9 +1351,10 @@ wss.on('connection', (ws) => {
         const url = (msg.url || '').trim();
         if (!url) return;
 
+        const vRoom = room, vRoomId = roomId; // room may be gone by the time this resolves
         resolveVideoStream(url).then(resolved => {
           const finalTitle = msg.title || resolved.title || 'Video';
-          room.video = {
+          vRoom.video = {
             url         : resolved.url,
             originalUrl : url,
             title       : finalTitle,
@@ -1337,10 +1364,10 @@ wss.on('connection', (ws) => {
             lastUpdate  : Date.now(),
             updatedBy   : userName,
           };
-          debounceSave(roomId);
-          broadcast(room, {
+          debounceSave(vRoomId);
+          broadcast(vRoom, {
             type        : 'video_load',
-            url         : room.video.url,
+            url         : vRoom.video.url,
             originalUrl : url,
             title       : finalTitle,
             engine      : resolved.engine,
@@ -1348,11 +1375,11 @@ wss.on('connection', (ws) => {
             isPlaying   : false,
             updatedBy   : userName,
           });
-          addSystemChatMessage(room, `🎬 ${userName} loaded video: ${finalTitle}`);
+          addSystemChatMessage(vRoom, `🎬 ${userName} loaded video: ${finalTitle}`);
         }).catch(err => {
           console.warn('Video stream resolution error:', err.message);
           const fallbackTitle = msg.title || 'Video';
-          room.video = {
+          vRoom.video = {
             url,
             originalUrl : url,
             title       : fallbackTitle,
@@ -1362,8 +1389,8 @@ wss.on('connection', (ws) => {
             lastUpdate  : Date.now(),
             updatedBy   : userName,
           };
-          debounceSave(roomId);
-          broadcast(room, {
+          debounceSave(vRoomId);
+          broadcast(vRoom, {
             type        : 'video_load',
             url,
             originalUrl : url,
@@ -1373,7 +1400,7 @@ wss.on('connection', (ws) => {
             isPlaying   : false,
             updatedBy   : userName,
           });
-          addSystemChatMessage(room, `🎬 ${userName} loaded video: ${fallbackTitle}`);
+          addSystemChatMessage(vRoom, `🎬 ${userName} loaded video: ${fallbackTitle}`);
         });
         break;
       }
@@ -1691,6 +1718,8 @@ wss.on('connection', (ws) => {
             content: m.content
           }));
 
+        // The room may empty out (and be deleted) before the AI answers
+        const aiRoom = room, aiRoomId = roomId;
         runAiGeneration({
           messages: contextMessages,
           prompt: prompt,
@@ -1698,16 +1727,16 @@ wss.on('connection', (ws) => {
           mode: targetMode,
           apiKey: msg.apiKey || null
         }).then(aiResult => {
-          const finalAssistantMsg = room.aiWorkspace.messages.find(m => m.id === assistantMsgId);
+          const finalAssistantMsg = aiRoom.aiWorkspace.messages.find(m => m.id === assistantMsgId);
           if (finalAssistantMsg) {
             finalAssistantMsg.content = aiResult.text;
             finalAssistantMsg.status = 'completed';
             finalAssistantMsg.model = aiResult.model || targetModel;
           }
-          room.aiWorkspace.isGenerating = false;
-          debounceSave(roomId);
+          aiRoom.aiWorkspace.isGenerating = false;
+          debounceSave(aiRoomId);
 
-          broadcast(room, {
+          broadcast(aiRoom, {
             type: 'ai_workspace_response',
             assistantMessage: finalAssistantMsg || {
               id: assistantMsgId,
@@ -1723,15 +1752,15 @@ wss.on('connection', (ws) => {
         }).catch(err => {
           console.warn(`[ai_workspace] Error generating response:`, err.message);
           const fallbackText = generateIntelligentResponse(prompt, targetMode);
-          const finalAssistantMsg = room.aiWorkspace.messages.find(m => m.id === assistantMsgId);
+          const finalAssistantMsg = aiRoom.aiWorkspace.messages.find(m => m.id === assistantMsgId);
           if (finalAssistantMsg) {
             finalAssistantMsg.content = fallbackText;
             finalAssistantMsg.status = 'completed';
           }
-          room.aiWorkspace.isGenerating = false;
-          debounceSave(roomId);
+          aiRoom.aiWorkspace.isGenerating = false;
+          debounceSave(aiRoomId);
 
-          broadcast(room, {
+          broadcast(aiRoom, {
             type: 'ai_workspace_response',
             assistantMessage: finalAssistantMsg || {
               id: assistantMsgId,
@@ -1783,37 +1812,39 @@ wss.on('connection', (ws) => {
           .filter(m => m.id !== assistantMsgId && m.status !== 'generating')
           .map(m => ({ role: m.role, content: m.content }));
 
+        // The room may empty out (and be deleted) before the AI answers
+        const aiRoom = room, aiRoomId = roomId;
         runAiGeneration({
           messages: contextMessages,
           prompt: lastUserMsg.content,
           model: targetModel,
           mode: targetMode
         }).then(aiResult => {
-          const finalAssistantMsg = room.aiWorkspace.messages.find(m => m.id === assistantMsgId);
+          const finalAssistantMsg = aiRoom.aiWorkspace.messages.find(m => m.id === assistantMsgId);
           if (finalAssistantMsg) {
             finalAssistantMsg.content = aiResult.text;
             finalAssistantMsg.status = 'completed';
             finalAssistantMsg.model = aiResult.model || targetModel;
           }
-          room.aiWorkspace.isGenerating = false;
-          debounceSave(roomId);
+          aiRoom.aiWorkspace.isGenerating = false;
+          debounceSave(aiRoomId);
 
-          broadcast(room, {
+          broadcast(aiRoom, {
             type: 'ai_workspace_response',
             assistantMessage: finalAssistantMsg,
             isGenerating: false,
           });
         }).catch(() => {
           const fallbackText = generateIntelligentResponse(lastUserMsg.content, targetMode);
-          const finalAssistantMsg = room.aiWorkspace.messages.find(m => m.id === assistantMsgId);
+          const finalAssistantMsg = aiRoom.aiWorkspace.messages.find(m => m.id === assistantMsgId);
           if (finalAssistantMsg) {
             finalAssistantMsg.content = fallbackText;
             finalAssistantMsg.status = 'completed';
           }
-          room.aiWorkspace.isGenerating = false;
-          debounceSave(roomId);
+          aiRoom.aiWorkspace.isGenerating = false;
+          debounceSave(aiRoomId);
 
-          broadcast(room, {
+          broadcast(aiRoom, {
             type: 'ai_workspace_response',
             assistantMessage: finalAssistantMsg,
             isGenerating: false,
@@ -1823,9 +1854,15 @@ wss.on('connection', (ws) => {
       }
 
       case 'ai_workspace_clear': {
+        // "New chat": keep the current conversation in the room's history, then start fresh
         if (!room) return;
+        if (room.aiWorkspace.isGenerating) {
+          send({ type: 'ai_workspace_status', status: 'busy', message: 'Wait for the AI to finish answering, then start a new chat.' });
+          return;
+        }
         const user = room.users.get(userId);
         const userName = user ? user.name : 'User';
+        archiveAiChat(room);
         room.aiWorkspace.messages = [];
         room.aiWorkspace.isGenerating = false;
         debounceSave(roomId);
@@ -1833,6 +1870,31 @@ wss.on('connection', (ws) => {
           type: 'ai_workspace_clear',
           userId,
           userName,
+          history: room.aiWorkspace.history,
+        });
+        break;
+      }
+
+      case 'ai_workspace_open': {
+        // Reopen a chat from the room's history; the current one goes into history
+        if (!room) return;
+        if (room.aiWorkspace.isGenerating) {
+          send({ type: 'ai_workspace_status', status: 'busy', message: 'Wait for the AI to finish answering, then open another chat.' });
+          return;
+        }
+        const history = room.aiWorkspace.history || [];
+        const idx = history.findIndex(h => h.id === msg.id);
+        if (idx === -1) return;
+        const [entry] = history.splice(idx, 1);
+        room.aiWorkspace.history = history;
+        archiveAiChat(room);
+        room.aiWorkspace.messages = entry.messages || [];
+        debounceSave(roomId);
+        broadcast(room, {
+          type: 'ai_workspace_open',
+          userId,
+          messages: room.aiWorkspace.messages,
+          history: room.aiWorkspace.history,
         });
         break;
       }

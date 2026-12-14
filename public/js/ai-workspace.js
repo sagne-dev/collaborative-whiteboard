@@ -45,6 +45,7 @@
     userColor: null,
     roomUsers: [],
     roomChat: null, // Shared AI Workspace room session
+    roomHistory: [], // Earlier chats in this room, kept until everyone leaves
   };
 
   // ─── DOM Element References ───────────────────────────────────────────────
@@ -250,17 +251,15 @@
   function createNewChat() {
     // If in collaborative room, ask user if they want to clear the room's AI conversation
     if (state.roomId) {
+      // The current chat moves into the room's history (the server confirms)
       if (state.roomChat && state.roomChat.messages && state.roomChat.messages.length > 0) {
-        if (!confirm(`Clear current shared AI conversation for Room "${state.roomId}"?\n\nAll participants in this room will start a fresh conversation.`)) {
+        if (state.isGenerating) {
+          alert('Wait for the AI to finish answering, then start a new chat.');
           return;
         }
         if (typeof window._aiWsSend === 'function') {
           window._aiWsSend({ type: 'ai_workspace_clear' });
         }
-        state.roomChat.messages = [];
-        state.isGenerating = false;
-        updateGeneratingState(false);
-        renderActiveView();
         focusPromptInput();
         return;
       }
@@ -349,6 +348,59 @@
   }
 
   // ─── Render Chat History (Streamlined Sidebar) ────────────────────────────
+  // Earlier chats in this room. Opening one brings it back for everyone.
+  function renderRoomHistory() {
+    const filter = (state.filterKeyword || '').toLowerCase().trim();
+    const list = (state.roomHistory || []).filter(c => {
+      if (!filter) return true;
+      return (c.title || '').toLowerCase().includes(filter) ||
+             (c.messages || []).some(m => (m.content || '').toLowerCase().includes(filter));
+    });
+
+    if (list.length === 0) {
+      const emptyItem = document.createElement('div');
+      emptyItem.className = 'ai-history-empty';
+      emptyItem.innerHTML = `
+        <div class="ai-empty-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+        </div>
+        <p class="ai-empty-text">${filter ? 'No matching chats' : 'Start a new chat and this one will be kept here until everyone leaves the room.'}</p>
+      `;
+      el.chatHistoryList.appendChild(emptyItem);
+      return;
+    }
+
+    list.forEach(chat => {
+      const item = document.createElement('div');
+      item.className = 'ai-history-item';
+      item.setAttribute('role', 'listitem');
+      item.setAttribute('tabindex', '0');
+      item.title = chat.title || 'Untitled chat';
+      item.innerHTML = `
+        <span class="ai-history-item-icon" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </span>
+        <span class="ai-history-item-title">${escapeHtml(chat.title || 'Untitled chat')}</span>
+      `;
+      const open = () => {
+        if (state.isGenerating) {
+          alert('Wait for the AI to finish answering, then open another chat.');
+          return;
+        }
+        if (typeof window._aiWsSend === 'function') {
+          window._aiWsSend({ type: 'ai_workspace_open', id: chat.id });
+        }
+      };
+      item.addEventListener('click', open);
+      item.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+      });
+      el.chatHistoryList.appendChild(item);
+    });
+  }
+
   function renderChatHistory() {
     if (!el.chatHistoryList) return;
     el.chatHistoryList.innerHTML = '';
@@ -360,13 +412,13 @@
       roomItem.className = 'ai-history-item ai-room-pinned-item' + (isRoomActive ? ' active' : '');
       roomItem.setAttribute('role', 'listitem');
       roomItem.setAttribute('tabindex', '0');
-      roomItem.title = `Shared AI Workspace for Room ${state.roomId}`;
+      roomItem.title = 'The chat everyone in this room is using now';
 
       roomItem.innerHTML = `
         <span class="ai-history-item-icon" style="color: #34d399;" aria-hidden="true">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
         </span>
-        <span class="ai-history-item-title" style="font-weight: 600; color: #fff;">Room: ${escapeHtml(state.roomId)}</span>
+        <span class="ai-history-item-title" style="font-weight: 600; color: #fff;">Current chat</span>
         <span class="ai-room-live-pill">SHARED</span>
       `;
 
@@ -380,8 +432,10 @@
 
       const divider = document.createElement('div');
       divider.className = 'ai-history-section-divider';
-      divider.textContent = 'Past Sessions';
+      divider.textContent = 'Earlier chats';
       el.chatHistoryList.appendChild(divider);
+      renderRoomHistory();
+      return;
     }
 
     const filter = (state.filterKeyword || '').toLowerCase().trim();
@@ -1377,6 +1431,8 @@
       messages: Array.isArray(aiWorkspace?.messages) ? [...aiWorkspace.messages] : []
     };
 
+    state.roomHistory = Array.isArray(aiWorkspace?.history) ? aiWorkspace.history : [];
+
     state.activeChatId = state.roomChat.id;
     state.activeMode = state.roomChat.mode;
     state.activeModel = state.roomChat.model;
@@ -1451,8 +1507,21 @@
       case 'ai_workspace_clear': {
         if (!currentChat) return;
         currentChat.messages = [];
+        if (Array.isArray(msg.history)) state.roomHistory = msg.history;
         state.isGenerating = false;
         updateGeneratingState(false);
+        renderChatHistory();
+        renderActiveView();
+        break;
+      }
+
+      case 'ai_workspace_open': {
+        if (!currentChat) return;
+        currentChat.messages = Array.isArray(msg.messages) ? [...msg.messages] : [];
+        if (Array.isArray(msg.history)) state.roomHistory = msg.history;
+        state.isGenerating = false;
+        updateGeneratingState(false);
+        renderChatHistory();
         renderActiveView();
         break;
       }
