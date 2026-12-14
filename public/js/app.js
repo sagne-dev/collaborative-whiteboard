@@ -406,14 +406,26 @@ function getWebSocketUrl() {
   return `${proto}://${location.host}`;
 }
 
+let connectFailures = 0;
+
 function connect(roomId, name) {
   const wsUrl = getWebSocketUrl();
   console.log('Connecting to WebSocket server at:', wsUrl);
-  const ws = new WebSocket(wsUrl);
+  let ws;
+  try {
+    ws = new WebSocket(wsUrl);
+  } catch (err) {
+    console.error('[ws] Invalid server address:', wsUrl, err);
+    setStatus('error', 'Room server address is invalid');
+    return;
+  }
   state.ws = ws;
+  let opened = false;
 
   ws.onopen = () => {
-    setStatus('connected', '🟢 Connected');
+    opened = true;
+    connectFailures = 0;
+    setStatus('connected', 'Connected');
     ws.send(JSON.stringify({
       type   : 'join',
       roomId : roomId,
@@ -424,11 +436,22 @@ function connect(roomId, name) {
   };
 
   ws.onclose = () => {
-    setStatus('disconnected', '🔴 Reconnecting…');
-    setTimeout(() => connect(state.roomId, name), 2000);
+    if (state.ws !== ws) return; // a newer connection replaced this one
+    if (!opened) connectFailures++;
+    // After a few failed attempts the server is most likely down, not just a blip
+    if (connectFailures >= 3) {
+      setStatus('error', "Can't reach the room server. Retrying…");
+      console.error(`[ws] Could not connect to ${wsUrl} after ${connectFailures} attempts. Is the backend running?`);
+    } else {
+      setStatus('disconnected', 'Reconnecting…');
+    }
+    const delay = Math.min(15000, 2000 * Math.max(1, connectFailures));
+    setTimeout(() => {
+      if (state.ws === ws) connect(state.roomId, name);
+    }, delay);
   };
 
-  ws.onerror = () => setStatus('error', '⚠️ Connection error');
+  ws.onerror = () => {};
 
   ws.onmessage = (ev) => {
     let msg;

@@ -979,6 +979,18 @@ body.light-theme #board-screen {
   #board-screen .ws-avatars .ws-avatar:nth-child(n + 2):not(.ws-avatar-more) { display: none; }
   #board-screen .ws-avatars .ws-avatar-more { margin-left: -6px; }
   #board-screen .ws-bar-right .status .status-text { display: none; }
+  /* A real outage gets a readable banner under the bar on phones */
+  #board-screen .ws-bar-right .status.error {
+    position: fixed;
+    top: calc(var(--nav-height) + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 250;
+    background: var(--ws-panel);
+    box-shadow: var(--ws-shadow-pop);
+    padding: 0 12px;
+  }
+  #board-screen .ws-bar-right .status.error .status-text { display: inline; }
   #board-screen .ws-bar-right .status { padding: 0 8px; }
 
   #board-screen .ws-pop.ws-share-pop,
