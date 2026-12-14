@@ -1077,6 +1077,9 @@ function sanitizeShape(src, base) {
   for (const k of Object.keys(SHAPE_ENUMS)) {
     if (SHAPE_ENUMS[k].has(src[k])) out[k] = src[k];
   }
+  // Size can also be any number from the size slider (stroke width in px)
+  const size = num(src.size);
+  if (size !== undefined) out.size = Math.min(200, Math.max(0.5, size));
   const color = str(src.color, 32);
   if (color && /^(#[0-9a-fA-F]{3,8}|[a-z-]{3,20})$/.test(color)) out.color = color;
   const bg = str(src.bgColor, 32);

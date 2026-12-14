@@ -38,6 +38,14 @@
   };
   const STROKE = { s: 2, m: 3.5, l: 5.5, xl: 9 };
   const FONT = { s: 18, m: 24, l: 34, xl: 48 };
+  // Size is a number (stroke width in px) from the slider; old shapes may still use s/m/l/xl
+  const SIZE_MIN = 0.5, SIZE_MAX = 120;
+  const sizeW = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : STROKE[v] || STROKE.m);
+  const fontPx = (v) => (typeof v === 'number' ? Math.max(8, 12 + v * 3.5) : FONT[v] || FONT.m);
+  const noteFontPx = (s) => (s.size == null && s.bgColor ? 14 : Math.max(10, 12 + sizeW(s.size) * 2.3));
+  // Slider runs 0..1000 on a log scale so thin lines stay precise and huge ones are reachable
+  const sliderToSize = (v) => Math.round(SIZE_MIN * Math.pow(SIZE_MAX / SIZE_MIN, v / 1000) * 10) / 10;
+  const sizeToSlider = (w) => Math.round(1000 * Math.log(Math.max(SIZE_MIN, w) / SIZE_MIN) / Math.log(SIZE_MAX / SIZE_MIN));
   const GEO = new Set(['rect', 'ellipse', 'triangle', 'diamond', 'star']);
   const FREEHAND = new Set(['draw', 'highlight', 'sketch3d', 'mathgraph']);
   const FONT_FAMILY = "'Geist', 'Inter', system-ui, sans-serif";
@@ -110,7 +118,7 @@
   const clone = (s) => JSON.parse(JSON.stringify(s));
 
   function measureText(s) {
-    const fs = FONT[s.size || 'm'];
+    const fs = fontPx(s.size || 'm');
     ctx.save();
     ctx.font = `500 ${fs}px ${FONT_FAMILY}`;
     const lines = String(s.text || '').split('\n');
@@ -129,7 +137,7 @@
         if (x < x0) x0 = x; if (y < y0) y0 = y;
         if (x > x1) x1 = x; if (y > y1) y1 = y;
       }
-      const pad = (s.width || STROKE[s.size || 'm']) / 2;
+      const pad = (s.width || sizeW(s.size || 'm')) / 2;
       return { x: x0 - pad, y: y0 - pad, w: x1 - x0 + pad * 2, h: y1 - y0 + pad * 2 };
     }
     if (k === 'text') {
@@ -153,7 +161,7 @@
     const k = kindOf(s);
     if (k === 'draw' || k === 'highlight' || k === 'arrow' || k === 'line') {
       const pts = s.points || [];
-      const r = (s.width || STROKE[s.size || 'm']) * (k === 'highlight' ? 2 : 0.5) + tol;
+      const r = (s.width || sizeW(s.size || 'm')) * (k === 'highlight' ? 2 : 0.5) + tol;
       if (pts.length === 1) return Math.hypot(x - pts[0][0], y - pts[0][1]) < r;
       for (let i = 1; i < pts.length; i++) {
         if (distToSeg(x, y, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]) < r) return true;
@@ -314,7 +322,7 @@
 
     if (k === 'draw' || k === 'highlight') {
       const pts = s.points || [];
-      const width = s.width || STROKE[s.size || 'm'];
+      const width = s.width || sizeW(s.size || 'm');
       if (!pts.length) { c.restore(); return; }
       if (k === 'highlight') {
         c.globalAlpha *= 0.35;
@@ -334,7 +342,7 @@
         c.stroke();
       }
     } else if (k === 'geo') {
-      const width = STROKE[s.size || 'm'];
+      const width = sizeW(s.size || 'm');
       const rough = (s.dash || 'draw') === 'draw';
       if (s.fill && s.fill !== 'none') {
         traceGeo(c, s, rough);
@@ -351,7 +359,7 @@
     } else if (k === 'arrow' || k === 'line') {
       const pts = s.points || [];
       if (pts.length < 2) { c.restore(); return; }
-      const width = STROKE[s.size || 'm'];
+      const width = sizeW(s.size || 'm');
       const [a, b] = [pts[0], pts[pts.length - 1]];
       c.strokeStyle = color;
       c.lineWidth = width;
@@ -398,7 +406,7 @@
       c.fill();
       c.restore();
       if (!(editing && editing.id === s.id)) {
-        const fs = s.bgColor ? 14 : 20;
+        const fs = noteFontPx(s);
         c.fillStyle = '#1d1d1d';
         c.font = `500 ${fs}px ${FONT_FAMILY}`;
         c.textBaseline = 'top';
@@ -534,6 +542,7 @@
       }
     }
     if (drag && drag.preview) drawShape(ctx, drag.preview);
+    if (editing && editing.draft) drawShape(ctx, editing.draft); // new note/text being typed
     if (state.currentStroke) drawShape(ctx, state.currentStroke);
     ctx.restore();
 
@@ -615,7 +624,7 @@
     const k = kindOf(s);
     const [sx, sy] = toScreen(s.x, s.y);
     if (k === 'sticky') {
-      const fs = s.bgColor ? 14 : 20;
+      const fs = noteFontPx(s);
       editor.style.left = `${sx + 16 * view.z}px`;
       editor.style.top = `${sy + 16 * view.z}px`;
       editor.style.width = `${(s.w - 32) * view.z}px`;
@@ -624,7 +633,7 @@
       editor.style.color = '#1d1d1d';
       editor.dataset.kind = 'sticky';
     } else {
-      const fs = FONT[s.size || 'm'];
+      const fs = fontPx(s.size || 'm');
       editor.style.left = `${sx}px`;
       editor.style.top = `${sy}px`;
       editor.style.fontSize = `${fs * view.z}px`;
@@ -811,7 +820,7 @@
         drag = { mode: 'move', start: [wx, wy], last: [wx, wy], moved: false };
       } else {
         if (e.detail >= 2) {
-          const s = baseShape({ type: 'text', x: wx, y: wy - FONT[style.size] * 0.6, text: '' });
+          const s = baseShape({ type: 'text', x: wx, y: wy - fontPx(style.size) * 0.6, text: '' });
           startEditing(s, true);
           return;
         }
@@ -825,7 +834,7 @@
       if (window._aiOnStrokeStart) window._aiOnStrokeStart(state.tool);
       state.currentStroke = baseShape({
         type: tool === 'highlight' ? 'highlight' : 'draw',
-        width: STROKE[style.size],
+        width: sizeW(style.size),
         points: [[wx, wy]],
       });
       drag = { mode: 'freehand' };
@@ -859,13 +868,15 @@
     }
 
     if (tool === 'text') {
-      const s = baseShape({ type: 'text', x: wx, y: wy - FONT[style.size] * 0.6, text: '' });
+      const s = baseShape({ type: 'text', x: wx, y: wy - fontPx(style.size) * 0.6, text: '' });
       startEditing(s, true);
       return;
     }
 
     if (tool === 'note') {
-      const s = baseShape({ type: 'sticky', x: wx - 100, y: wy - 100, w: 200, h: 200, text: '' });
+      // Note box grows with the chosen size so big text gets a big note
+      const side = Math.max(120, Math.round(200 * noteFontPx({ size: style.size }) / 20));
+      const s = baseShape({ type: 'sticky', x: wx - side / 2, y: wy - side / 2, w: side, h: side, text: '' });
       delete s.dash;
       startEditing(s, true);
     }
@@ -1246,6 +1257,7 @@
     });
     const op = $('wb-opacity');
     if (op) op.value = String(cur.opacity);
+    setSizeSlider(sizeW(cur.size));
 
     const showFill = GEO.has(tool) || targets.some((s) => kindOf(s) === 'geo');
     panel.classList.toggle('has-fill', showFill);
@@ -1262,7 +1274,7 @@
       if (key === 'fill' && k !== 'geo') return;
       if (key === 'dash' && (k === 'text' || k === 'sticky' || k === 'image')) return;
       s[key] = value;
-      if (key === 'size' && (k === 'draw' || k === 'highlight')) s.width = STROKE[value];
+      if (key === 'size' && (k === 'draw' || k === 'highlight')) s.width = sizeW(value);
       if (key === 'color' && k === 'sticky') delete s.bgColor;
       commitUpdate(s);
     });
@@ -1271,7 +1283,48 @@
     render();
   }
 
+  function setSizeSlider(w) {
+    const input = $('wb-size');
+    const label = $('wb-size-label');
+    if (input && document.activeElement !== input) input.value = String(sizeToSlider(w));
+    if (label) label.textContent = w >= 10 ? String(Math.round(w)) : String(Math.round(w * 10) / 10);
+    const dot = $('wb-size-dot');
+    if (dot) dot.style.setProperty('--d', `${Math.min(18, Math.max(2, w))}px`);
+  }
+
+  function wireSizeSlider() {
+    const input = $('wb-size');
+    if (!input) return;
+    input.addEventListener('input', () => {
+      const w = sliderToSize(Number(input.value));
+      style.size = w;
+      stylesTarget().forEach((s) => {
+        const k = kindOf(s);
+        if (k === 'image') return;
+        if (k === 'sticky') {
+          // Scale the note around its centre in step with its text
+          const ratio = noteFontPx({ size: w }) / noteFontPx(s);
+          const cx = s.x + s.w / 2, cy = s.y + s.h / 2;
+          s.w = Math.max(80, s.w * ratio);
+          s.h = Math.max(80, s.h * ratio);
+          s.x = cx - s.w / 2;
+          s.y = cy - s.h / 2;
+        }
+        s.size = w;
+        if (k === 'draw' || k === 'highlight') s.width = w;
+      });
+      setSizeSlider(w);
+      if (editing) positionEditor();
+      render();
+    });
+    input.addEventListener('change', () => {
+      saveStyle();
+      stylesTarget().forEach((s) => { if (kindOf(s) !== 'image') commitUpdate(s); });
+    });
+  }
+
   function buildStylePanel() {
+    wireSizeSlider();
     const colors = $('wb-colors');
     if (colors && !colors.children.length) {
       COLOR_ORDER.forEach((name) => {

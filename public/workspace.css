@@ -1587,3 +1587,71 @@ body.light-theme #board-screen {
 #board-screen .ai-hero-subheadline { color: var(--ws-fg-2); font-size: 14px; letter-spacing: 0; text-transform: none; }
 #board-screen .ai-workspace-topbar { border-bottom: 1px solid var(--ws-line); background: transparent; }
 #board-screen .ai-sidebar { border-left: 1px solid var(--ws-line); }
+
+/* Size slider (replaces S / M / L / XL): any size, log scale */
+#board-screen .wb-size {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 4px 2px 6px;
+  border-top: 1px solid var(--ws-line);
+}
+#board-screen .wb-size-dot {
+  --d: 4px;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+}
+#board-screen .wb-size-dot::after {
+  content: '';
+  width: var(--d);
+  height: var(--d);
+  border-radius: 50%;
+  background: var(--ws-fg);
+}
+#board-screen .wb-size input {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+/* Wedge-shaped track: thin on the left, thick on the right */
+#board-screen .wb-size input::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 2px;
+  background: linear-gradient(to bottom right, transparent calc(50% - 0.5px), var(--ws-fg-3) 50%);
+}
+#board-screen .wb-size input::-moz-range-track {
+  height: 10px;
+  border-radius: 2px;
+  background: linear-gradient(to bottom right, transparent calc(50% - 0.5px), var(--ws-fg-3) 50%);
+}
+#board-screen .wb-size input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -2px;
+  border-radius: 50%;
+  background: var(--ws-panel);
+  border: 2px solid var(--ws-fg);
+}
+#board-screen .wb-size input::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ws-panel);
+  border: 2px solid var(--ws-fg);
+}
+#board-screen .wb-size output {
+  min-width: 26px;
+  text-align: right;
+  color: var(--ws-fg-2);
+  font: 500 12px var(--ws-font);
+  font-variant-numeric: tabular-nums;
+}

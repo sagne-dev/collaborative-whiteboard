@@ -556,12 +556,12 @@
             <button type="button" data-style-key="dash" data-value="dotted" title="Dotted" aria-label="Dotted"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h.01M8 12h.01M12 12h.01M16 12h.01M20 12h.01" stroke-width="2.6"/></svg></button>
             <button type="button" data-style-key="dash" data-value="solid" title="Solid" aria-label="Solid"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18"/></svg></button>
           </div>
-          <div class="wb-seg wb-seg-size" role="radiogroup" aria-label="Size">
-            <button type="button" data-style-key="size" data-value="s">S</button>
-            <button type="button" data-style-key="size" data-value="m">M</button>
-            <button type="button" data-style-key="size" data-value="l">L</button>
-            <button type="button" data-style-key="size" data-value="xl">XL</button>
-          </div>
+          <label class="wb-size" title="Size">
+            <span id="wb-size-dot" class="wb-size-dot" aria-hidden="true"></span>
+            <span class="sr-only">Size</span>
+            <input id="wb-size" type="range" min="0" max="1000" step="1" value="355" />
+            <output id="wb-size-label" for="wb-size">3.5</output>
+          </label>
         </section>
 
         <!-- Zoom -->
