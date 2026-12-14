@@ -21,8 +21,9 @@
   <title>CollabSpace — Collaborative Workspace</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&family=Syne:wght@700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&family=Syne:wght@700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="landing.css" />
   <!-- YouTube IFrame Player API -->
   <script src="https://www.youtube.com/iframe_api"></script>
 </head>
@@ -79,42 +80,28 @@
        ══════════════════════════════════════════════════════════════ -->
   <div id="intro-screen" class="intro-screen-container">
 
-    <!-- Slide-out Menu Overlay for MENU Button -->
-    <div id="cinetic-menu-overlay" class="cinetic-menu-modal hidden" aria-modal="true" role="dialog">
+    <!-- Menu overlay -->
+    <div id="cinetic-menu-overlay" class="cinetic-menu-modal hidden" aria-modal="true" role="dialog" aria-label="Menu">
       <div class="cinetic-menu-panel">
         <div class="cinetic-menu-header">
-          <div class="collabspace-logo">
-            <img src="assets/collabspace-logo.png" alt="CollabSpace" class="collabspace-icon" />
-            <span class="collabspace-text">CollabSpace</span>
-          </div>
-          <button type="button" id="cinetic-menu-close-btn" class="cinetic-menu-close" aria-label="Close Menu">✕</button>
+          <span class="lp-wordmark">collabSpace</span>
+          <button type="button" id="cinetic-menu-close-btn" class="cinetic-menu-close" aria-label="Close menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
         </div>
-        <nav class="cinetic-menu-nav">
-          <button type="button" class="cinetic-menu-link" id="menu-link-overview">
-            <span class="menu-link-num">01</span>
-            <span class="menu-link-text">OVERVIEW</span>
-          </button>
-          <button type="button" class="cinetic-menu-link" id="menu-link-tools">
-            <span class="menu-link-num">02</span>
-            <span class="menu-link-text">WORKSPACE TOOLS</span>
-          </button>
-          <button type="button" class="cinetic-menu-link highlight" id="menu-link-signin">
-            <span class="menu-link-num">03</span>
-            <span class="menu-link-text">SIGN IN / JOIN ROOM →</span>
-          </button>
-          <button type="button" class="cinetic-menu-link" id="menu-link-theme">
-            <span class="menu-link-num">
-              <svg class="theme-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="9"></circle>
-                <path d="M12 3v18"></path>
-                <path class="theme-half-fill" d="M12 3a9 9 0 0 0 0 18z"></path>
-              </svg>
-            </span>
-            <span class="menu-link-text" id="menu-theme-text">SWITCH TO LIGHT MODE</span>
-          </button>
+        <nav class="cinetic-menu-nav" aria-label="Sections">
+          <button type="button" class="cinetic-menu-link" id="menu-link-overview">Home</button>
+          <button type="button" class="cinetic-menu-link" id="menu-link-board">Try the board</button>
+          <button type="button" class="cinetic-menu-link" id="menu-link-tools">What's in a room</button>
+          <button type="button" class="cinetic-menu-link" id="menu-link-signin">Join a room</button>
         </nav>
         <div class="cinetic-menu-footer">
-          <span>COLLABORATIVE WHITEBOARD · WATCH PARTY · HD VIDEO CALL</span>
+          <button type="button" class="cinetic-menu-theme" id="menu-link-theme">
+            <svg class="theme-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle><path d="M12 3v18"></path><path class="theme-half-fill" d="M12 3a9 9 0 0 0 0 18z"></path>
+            </svg>
+            <span id="menu-theme-text">Switch to light mode</span>
+          </button>
         </div>
       </div>
     </div>
@@ -208,211 +195,256 @@
       </main>
     </section>
 
-    <!-- ── PAGE 2: Tools Part 1 (Collaborative Whiteboard & Watch Party) ── -->
-    <section id="intro-page-2" class="intro-page-section intro-page-tools">
-      <!-- Page 2 Header -->
-      <header class="intro-page2-header">
-        <div class="intro-page2-title-wrap">
-          <h2 class="intro-page2-heading">Everything included in your workspace</h2>
-        </div>
-      </header>
-
-      <!-- Spacious 2-Column Grid for Page 1 Features -->
-      <div class="intro-page2-body">
-        <div class="intro-columns-grid intro-columns-grid-2">
-
-          <!-- Column 01: Interactive Whiteboard -->
-          <div class="intro-col-card" data-card="whiteboard" tabindex="0" role="region" aria-label="Interactive Whiteboard Tool">
-            <div class="intro-col-accent-bar"></div>
-            <div class="intro-col-media">
-              <img class="intro-col-img" src="assets/whiteboard.jpg" alt="Team brainstorming on a collaborative whiteboard with sticky notes" loading="lazy" />
-              <div class="intro-col-media-overlay" aria-hidden="true"></div>
-            </div>
-            <div class="intro-col-meta">
-              <span class="intro-col-num">01</span>
-            </div>
-            <h3 class="intro-col-title">Interactive Whiteboard</h3>
-            <div class="intro-col-subtitle">REAL-TIME MULTI-USER CANVAS</div>
-            
-            <div class="intro-col-reveal-body">
-              <p class="intro-col-description">
-                Draw, sketch, and brainstorm ideas together on an infinite canvas. Features pressure-sensitive pens, shapes, 3D modeling from sketches, mathematical graph plotting, laser pointer, undo/redo, and live multiplayer cursors.
-              </p>
-            </div>
-            <div class="intro-col-tap-prompt">Hover or tap to reveal</div>
-          </div>
-
-          <!-- Column 02: Synchronized Watch Party -->
-          <div class="intro-col-card" data-card="watchparty" tabindex="0" role="region" aria-label="Synchronized Watch Party Tool">
-            <div class="intro-col-accent-bar"></div>
-            <div class="intro-col-media">
-              <img class="intro-col-img" src="assets/watchparty.jpg" alt="Streaming a movie together in a synchronized watch party" loading="lazy" />
-              <div class="intro-col-media-overlay" aria-hidden="true"></div>
-            </div>
-            <div class="intro-col-meta">
-              <span class="intro-col-num">02</span>
-            </div>
-            <h3 class="intro-col-title">Synchronized Watch Party</h3>
-            <div class="intro-col-subtitle">UNIVERSAL VIDEO & YOUTUBE SYNC</div>
-            
-            <div class="intro-col-reveal-body">
-              <p class="intro-col-description">
-                Stream MP4 videos or YouTube links together with millisecond playback synchronization. Play, pause, and seek stay in sync for everyone in the room with built-in live chat.
-              </p>
-            </div>
-            <div class="intro-col-tap-prompt">Hover or tap to reveal</div>
-          </div>
-
+    <!-- ── Intro ── -->
+    <section id="intro-page-2" class="lp-section lp-intro" aria-labelledby="lp-intro-title">
+      <div class="lp-wrap lp-intro-grid">
+        <h2 id="lp-intro-title" class="lp-display">A shared room for the people you like being around.</h2>
+        <div class="lp-intro-side">
+          <p class="lp-body-lg">Open a room, send the link, and everyone lands in the same place. Draw on one board, watch the same video, talk face to face, or ask the AI together.</p>
+          <p class="lp-body">It runs in the browser. Nobody downloads anything or makes an account.</p>
         </div>
       </div>
     </section>
 
-    <!-- ── PAGE 3: Tools Part 2 (HD Video Calling & AI Workspace) ── -->
-    <section id="intro-page-3" class="intro-page-section intro-page-tools intro-page-tools-2">
-      <!-- Page 3 Header -->
-      <header class="intro-page2-header">
-        <div class="intro-page2-title-wrap">
-          <h2 class="intro-page2-heading">Built for live connection &amp; AI intelligence</h2>
+    <!-- ── Four spaces ── -->
+    <section id="intro-page-3" class="lp-section lp-show" aria-labelledby="lp-show-title">
+      <div class="lp-wrap">
+        <header class="lp-head">
+          <h2 id="lp-show-title" class="lp-h2">Four spaces in every room</h2>
+          <p class="lp-body">Switch between them whenever you like. Nobody has to leave or rejoin.</p>
+        </header>
+
+        <div class="lp-show-grid">
+          <nav class="lp-show-nav" aria-label="Spaces in a room">
+            <button type="button" class="lp-show-link is-active" data-target="sc-whiteboard">
+              <span class="lp-show-name">Whiteboard</span>
+              <span class="lp-show-desc">One canvas for everyone, with each person's cursor and name moving live. Sketch something and turn it into a 3D model, or write an equation by hand and graph it.</span>
+            </button>
+            <button type="button" class="lp-show-link" data-target="sc-watchparty">
+              <span class="lp-show-name">Watch party</span>
+              <span class="lp-show-desc">Paste a YouTube link or drop in a video file. When anyone plays, pauses or skips, it happens for the whole room, with chat alongside.</span>
+            </button>
+            <button type="button" class="lp-show-link" data-target="sc-videocall">
+              <span class="lp-show-name">Video call</span>
+              <span class="lp-show-desc">Face to face in a grid that rearranges itself as people come and go. See who's speaking, share your screen, mute in one tap.</span>
+            </button>
+            <button type="button" class="lp-show-link" data-target="sc-aiworkspace">
+              <span class="lp-show-name">AI workspace</span>
+              <span class="lp-show-desc">One assistant the whole room can ask at once. Everyone sees the questions and the answers as they arrive.</span>
+            </button>
+          </nav>
+
+          <div class="lp-show-stage">
+            <!-- Whiteboard: live demo -->
+            <article class="lp-show-item" id="sc-whiteboard" data-card="whiteboard" aria-labelledby="sc-whiteboard-h">
+              <div class="lp-show-copy">
+                <h3 id="sc-whiteboard-h">Whiteboard</h3>
+                <p>One canvas for everyone, with each person's cursor and name moving live. Sketch something and turn it into a 3D model, or write an equation by hand and graph it.</p>
+              </div>
+              <div class="lp-frame">
+                <div class="lp-board" id="lp-board">
+                  <canvas class="lp-board-layer" id="lp-board-ghosts" aria-hidden="true"></canvas>
+                  <div class="lp-board-notes" id="lp-board-notes" aria-hidden="true"></div>
+                  <canvas class="lp-board-layer lp-board-draw" id="lp-board-canvas" role="img" aria-label="Practice whiteboard. Draw with a mouse, pen or finger."></canvas>
+                  <div class="lp-board-cursors" id="lp-board-cursors" aria-hidden="true"></div>
+                  <div class="lp-board-top">
+                    <span class="lp-board-hint">This board is live. Draw on it.</span>
+                    <ul class="lp-avatars" aria-label="People on this board">
+                      <li style="--c: var(--m-blue)" title="Maya">M</li>
+                      <li style="--c: var(--m-red)" title="Theo">T</li>
+                      <li style="--c: var(--m-green)" title="Sami">S</li>
+                      <li class="is-you" id="lp-you-avatar" style="--c: var(--m-black)" title="You">You</li>
+                    </ul>
+                  </div>
+                  <div class="lp-board-tray" role="toolbar" aria-label="Marker color">
+                    <button type="button" class="lp-marker is-active" data-color="black" style="--c: var(--m-black)" aria-label="Black marker" aria-pressed="true"></button>
+                    <button type="button" class="lp-marker" data-color="blue" style="--c: var(--m-blue)" aria-label="Blue marker" aria-pressed="false"></button>
+                    <button type="button" class="lp-marker" data-color="red" style="--c: var(--m-red)" aria-label="Red marker" aria-pressed="false"></button>
+                    <button type="button" class="lp-marker" data-color="green" style="--c: var(--m-green)" aria-label="Green marker" aria-pressed="false"></button>
+                    <span class="lp-tray-sep" aria-hidden="true"></span>
+                    <button type="button" class="lp-tray-btn" id="lp-board-clear">Clear</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Watch party -->
+            <article class="lp-show-item" id="sc-watchparty" data-card="watchparty" aria-labelledby="sc-watchparty-h">
+              <div class="lp-show-copy">
+                <h3 id="sc-watchparty-h">Watch party</h3>
+                <p>Paste a YouTube link or drop in a video file. When anyone plays, pauses or skips, it happens for the whole room, with chat alongside.</p>
+              </div>
+              <div class="lp-frame lp-watch" aria-hidden="true">
+                <div class="lp-watch-player">
+                  <img src="assets/web/watchparty.jpg" alt="" loading="lazy" decoding="async" />
+                  <span class="lp-pill lp-watch-sync"><span class="lp-live-dot"></span>4 watching in sync</span>
+                  <div class="lp-watch-controls">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+                    <div class="lp-progress"><span></span></div>
+                    <span class="lp-time">42:18</span>
+                  </div>
+                </div>
+                <div class="lp-watch-chat">
+                  <div class="lp-msg"><span class="lp-av" style="--c: var(--m-blue)">M</span><p><b>Maya</b>wait, go back 10 seconds</p></div>
+                  <div class="lp-msg"><span class="lp-av" style="--c: var(--m-red)">T</span><p><b>Theo</b>done, rewound for everyone</p></div>
+                  <p class="lp-event">Sami paused at 42:18</p>
+                  <div class="lp-msg"><span class="lp-av" style="--c: var(--m-green)">S</span><p><b>Sami</b>snack break, two minutes</p></div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Video call -->
+            <article class="lp-show-item" id="sc-videocall" data-card="videocall" aria-labelledby="sc-videocall-h">
+              <div class="lp-show-copy">
+                <h3 id="sc-videocall-h">Video call</h3>
+                <p>Face to face in a grid that rearranges itself as people come and go. See who's speaking, share your screen, mute in one tap.</p>
+              </div>
+              <div class="lp-frame lp-call" aria-hidden="true">
+                <div class="lp-call-grid" id="lp-call-grid">
+                  <figure class="lp-tile is-speaking"><img src="assets/web/tiles/t1.jpg" alt="" loading="lazy" /><figcaption>Daniel</figcaption></figure>
+                  <figure class="lp-tile"><img src="assets/web/tiles/t2.jpg" alt="" loading="lazy" /><figcaption>Amara</figcaption></figure>
+                  <figure class="lp-tile"><img src="assets/web/tiles/t3.jpg" alt="" loading="lazy" /><figcaption>Lucia</figcaption></figure>
+                  <figure class="lp-tile"><img src="assets/web/tiles/t4.jpg" alt="" loading="lazy" /><figcaption>Rose</figcaption></figure>
+                </div>
+                <div class="lp-call-bar">
+                  <span class="lp-call-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4"/></svg></span>
+                  <span class="lp-call-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3"/></svg></span>
+                  <span class="lp-call-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4M12 13V8M9.5 10.5 12 8l2.5 2.5"/></svg></span>
+                  <span class="lp-call-btn is-leave">Leave</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- AI workspace -->
+            <article class="lp-show-item" id="sc-aiworkspace" data-card="aiworkspace" aria-labelledby="sc-aiworkspace-h">
+              <div class="lp-show-copy">
+                <h3 id="sc-aiworkspace-h">AI workspace</h3>
+                <p>One assistant the whole room can ask at once. Everyone sees the questions and the answers as they arrive.</p>
+              </div>
+              <div class="lp-frame lp-ai" aria-hidden="true">
+                <div class="lp-ai-thread">
+                  <div class="lp-msg"><span class="lp-av" style="--c: var(--m-red)">T</span><p><b>Theo</b>Give us three ideas for a group project on how people get around our city.</p></div>
+                  <div class="lp-msg"><span class="lp-av" style="--c: var(--m-blue)">M</span><p><b>Maya</b>Something we can finish in two weeks.</p></div>
+                  <div class="lp-msg lp-msg-ai"><span class="lp-av lp-av-ai">AI</span><div class="lp-ai-answer" id="lp-ai-answer"></div></div>
+                </div>
+                <div class="lp-ai-input">
+                  <span class="lp-ai-placeholder">Ask together</span>
+                  <span class="lp-ai-typing"><span class="lp-av" style="--c: var(--m-green)">S</span>Sami is typing</span>
+                </div>
+              </div>
+            </article>
+          </div>
         </div>
-      </header>
+      </div>
+    </section>
 
-      <!-- Spacious 2-Column Grid for Page 2 Features -->
-      <div class="intro-page2-body">
-        <div class="intro-columns-grid intro-columns-grid-2">
-
-          <!-- Column 03: Direct Video & Voice Calling -->
-          <div class="intro-col-card" data-card="videocall" tabindex="0" role="region" aria-label="HD Video & Voice Calling Tool">
-            <div class="intro-col-accent-bar"></div>
-            <div class="intro-col-media">
-              <img class="intro-col-img" src="assets/videocall.jpg" alt="Team collaborating face-to-face over HD video and voice calling" loading="lazy" />
-              <div class="intro-col-media-overlay" aria-hidden="true"></div>
-            </div>
-            <div class="intro-col-meta">
-              <span class="intro-col-num">03</span>
-            </div>
-            <h3 class="intro-col-title">HD Video &amp; Voice Calling</h3>
-            <div class="intro-col-subtitle">ZOOM-STYLE DYNAMIC SFU GRID</div>
-            
-            <div class="intro-col-reveal-body">
-              <p class="intro-col-description">
-                Call and talk face-to-face in crystal-clear audio and video. Features responsive auto-splitting video grids, screen sharing, active speaker detection, and instant mute/camera toggles.
-              </p>
-            </div>
-            <div class="intro-col-tap-prompt">Hover or tap to reveal</div>
-          </div>
-
-          <!-- Column 04: AI Workspace -->
-          <div class="intro-col-card" data-card="aiworkspace" tabindex="0" role="region" aria-label="AI Workspace Tool">
-            <div class="intro-col-accent-bar"></div>
-            <div class="intro-col-media">
-              <img class="intro-col-img" src="assets/ai-workshop.jpg" alt="Abstract neural network and 3D AI intelligence visualization" loading="lazy" />
-              <div class="intro-col-media-overlay" aria-hidden="true"></div>
-            </div>
-            <div class="intro-col-meta">
-              <span class="intro-col-num">04</span>
-            </div>
-            <h3 class="intro-col-title">AI Workspace</h3>
-            <div class="intro-col-subtitle">SIMULTANEOUS MULTI-USER AI ASSISTANT</div>
-            
-            <div class="intro-col-reveal-body">
-              <p class="intro-col-description">
-                Ask AI simultaneously with everyone in your room. Brainstorm ideas, write code, and explore answers together in real time as a shared AI workspace for your whole team.
-              </p>
-            </div>
-            <div class="intro-col-tap-prompt">Hover or tap to reveal</div>
-          </div>
-
+    <!-- ── Start ── -->
+    <section id="intro-start" class="lp-section lp-start" aria-labelledby="lp-start-title">
+      <div class="lp-wrap">
+        <div class="lp-start-card">
+          <h2 id="lp-start-title" class="lp-display">Start a room.</h2>
+          <p class="lp-body-lg lp-start-sub">Pick a name. Anyone with the link can join you, and if the room already exists you'll land with whoever's there.</p>
+          <form class="lp-start-form" id="lp-start-form" novalidate>
+            <label class="lp-start-field" for="lp-room-input">
+              <span class="lp-start-prefix" id="lp-start-prefix"></span>
+              <input id="lp-room-input" type="text" placeholder="friday-movie-night" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Room name" />
+            </label>
+            <button type="submit" class="lp-btn" id="lp-start-btn">Open room</button>
+          </form>
         </div>
       </div>
 
-      <!-- Page 3 Footer Actions -->
-      <footer class="intro-page2-footer">
-        <div class="intro-p2-footer-inner">
-          <div class="intro-p2-footer-note">
-            <span>Ready to start? Sign in to enter your collaborative room.</span>
+      <footer class="lp-footer">
+        <div class="lp-wrap lp-footer-grid">
+          <div class="lp-footer-brand">
+            <span class="lp-wordmark">collabSpace</span>
+            <p>A place to collaborate, hang out and connect.</p>
           </div>
-          <button type="button" id="intro-launch-mobile-btn" class="intro-launch-btn" title="Proceed to Sign In">
-            Continue to Sign In <span class="intro-btn-arrow">→</span>
-          </button>
+          <nav class="lp-footer-nav" aria-label="Footer">
+            <button type="button" data-go="whiteboard">Whiteboard</button>
+            <button type="button" data-go="watchparty">Watch party</button>
+            <button type="button" data-go="videocall">Video call</button>
+            <button type="button" data-go="aiworkspace">AI workspace</button>
+          </nav>
+          <nav class="lp-footer-nav" aria-label="Account">
+            <button type="button" id="lp-footer-join">Join a room</button>
+            <button type="button" id="lp-to-top">Back to top</button>
+          </nav>
         </div>
       </footer>
     </section>
 
   </div>
 
-  <!-- SPLIT SCREEN SIGN IN / JOIN (Matches Image Exactly) -->
-  <div id="join-screen" class="login-split-container hidden">
-
-    <!-- LEFT COLUMN: Clean Sign In Form -->
-    <div class="login-left-pane">
-      <!-- Top Bar: Brand Logo & Minimal Theme Indicator -->
-      <div class="login-top-bar">
-        <div class="login-brand">
-          <div class="collabspace-logo" id="login-brand-logo" role="button" tabindex="0" title="Back to Introduction" style="cursor: pointer;">
-            <img src="assets/collabspace-logo.png" alt="CollabSpace" class="collabspace-icon" />
-            <span class="collabspace-text">CollabSpace</span>
-          </div>
-        </div>
-        <div class="login-top-actions">
-          <button type="button" id="login-back-to-intro-btn" class="intro-nav-text-btn" title="Back to Introduction">
-            ← INTRO
+  <!-- SIGN IN / JOIN -->
+  <div id="join-screen" class="join hidden">
+    <section class="join-pane" aria-labelledby="join-title">
+      <header class="join-top">
+        <button type="button" class="join-wordmark" id="login-brand-logo" title="Back to home">collabSpace</button>
+        <div class="join-top-actions">
+          <button type="button" id="login-back-to-intro-btn" class="join-ghost-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+            Back
           </button>
-          <button type="button" class="login-theme-icon theme-toggle-btn" id="theme-toggle-login" title="Switch to Light Mode" aria-label="Toggle Dark and Light Mode">
-            <svg class="theme-icon-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="9"></circle>
-              <path d="M12 3v18"></path>
-              <path class="theme-half-fill" d="M12 3a9 9 0 0 0 0 18z"></path>
+          <button type="button" class="join-ghost-btn join-icon-btn theme-toggle-btn" id="theme-toggle-login" title="Switch to light mode" aria-label="Switch to light mode">
+            <svg class="theme-icon-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle><path d="M12 3v18"></path><path class="theme-half-fill" d="M12 3a9 9 0 0 0 0 18z"></path>
             </svg>
           </button>
         </div>
-      </div>
+      </header>
 
-      <!-- Center Form Content -->
-      <div class="login-form-center">
-        <h1 class="login-main-title">SIGN IN</h1>
-        <p class="login-sub-title">
-          Ready to join? <span id="explore-features-link" class="login-link-text" role="button" tabindex="0" title="Click to view tool intro">← Review Introduction & Tools</span>
-        </p>
+      <div class="join-body">
+        <p class="join-invite hidden" id="join-invite"></p>
+        <h1 class="join-title" id="join-title">Join a room</h1>
+        <p class="join-sub">Choose your name and a room. Share the room's link to bring people in.</p>
 
-        <form class="login-fields-form" onsubmit="event.preventDefault();">
-          <div class="login-field-group">
-            <label for="name-input" class="login-field-label">YOUR NAME</label>
-            <input id="name-input" type="text" placeholder="e.g. Alex" maxlength="20" autocomplete="name" />
+        <form class="join-form" onsubmit="event.preventDefault();">
+          <div class="join-field">
+            <label for="name-input">Your name</label>
+            <input id="name-input" type="text" placeholder="Alex" maxlength="20" autocomplete="name" />
           </div>
 
-          <div class="login-field-group">
-            <label for="room-input" class="login-field-label">ROOM ID</label>
-            <input id="room-input" type="text" placeholder="e.g. creative-studio" maxlength="40" autocomplete="off" />
+          <div class="join-field">
+            <div class="join-label-row">
+              <label for="room-input">Room</label>
+              <button type="button" class="join-suggest" id="join-suggest">Suggest a name</button>
+            </div>
+            <input id="room-input" type="text" placeholder="lobby" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="room-help" />
+            <span class="join-help" id="room-help">Leave it empty to join the lobby.</span>
           </div>
 
-          <button type="button" id="join-btn" class="login-submit-button">
-            SIGN IN →
-          </button>
+          <button type="button" id="join-btn" class="join-submit">Join room</button>
         </form>
+
+        <p class="join-note">Your browser will ask to use your camera and microphone. You can turn either off once you're in.</p>
       </div>
+    </section>
 
-      <!-- Bottom Note / Safety -->
-      <div class="login-bottom-note">
-        <span>PROTECTED BY INSTANT P2P WEBRTC & DAILY.CO SFU ENCRYPTION</span>
+    <aside class="join-preview" aria-hidden="true">
+      <div class="join-window">
+        <div class="join-chrome">
+          <span class="join-dots"><i></i><i></i><i></i></span>
+          <span class="join-url"><span id="join-url-host"></span>/?room=<b id="join-url-room">lobby</b></span>
+        </div>
+        <div class="join-tabs">
+          <span class="is-active">Whiteboard</span><span>Watch party</span><span>Video call</span><span>AI workspace</span>
+        </div>
+        <div class="join-canvas">
+          <svg class="join-sketch" viewBox="0 0 400 240" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M40 170c30-60 70-90 120-70s70 60 120 20 60-60 80-50" stroke="var(--m-blue)" stroke-width="3"/>
+            <path d="M60 60h90M60 82h60" stroke="var(--m-red)" stroke-width="3"/>
+            <circle cx="320" cy="70" r="26" stroke="var(--m-green)" stroke-width="3"/>
+          </svg>
+          <div class="join-cursor"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M2 1.5 15.5 8 9 9.6 6.2 16z"/></svg><span id="join-you-name">You</span></div>
+          <ul class="lp-avatars join-avatars">
+            <li style="--c: var(--m-blue)">M</li>
+            <li style="--c: var(--m-red)">T</li>
+            <li class="is-you" style="--c: var(--m-black)" id="join-you-avatar">You</li>
+          </ul>
+        </div>
       </div>
-    </div>
-
-    <!-- RIGHT COLUMN: Editorial Visual & Bold Headline (Matches Image Exactly) -->
-    <div class="login-right-pane">
-      <img class="login-hero-image" src="assets/peoplelaufing.jpg" alt="Group of people laughing and talking" />
-      <div class="login-hero-overlay"></div>
-
-      <div class="login-hero-text-block">
-        <h2 class="login-hero-headline">EVERY CONVERSATION SPARKS REAL PROGRESS.</h2>
-        <p class="login-hero-paragraph">
-          Collaborate in crystal-clear HD video calls, sketch ideas on an infinite live whiteboard, and enjoy synchronized watch parties with your team in real time.
-        </p>
-        <p class="login-hero-footnote">
-          COLLABSPACE · ZERO-LATENCY REALTIME SUITE
-        </p>
-      </div>
-    </div>
-
+    </aside>
   </div>
 
   <!-- BOARD / ROOM SCREEN (hidden initially until user joins) -->
@@ -1263,9 +1295,8 @@
   <!-- Daily.co SDK (@daily-co/daily-js) for Multi-Person SFU Routing -->
   <script src="js/daily.js"></script>
   <script src="config.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/landing.js"></script>
   <script src="js/ai-workspace.js"></script>
   <!-- AI Feature CDN Libraries -->
   <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>

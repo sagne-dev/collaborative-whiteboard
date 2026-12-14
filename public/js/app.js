@@ -38,7 +38,6 @@ const introPage1        = document.getElementById('intro-page-1');
 const introPage2        = document.getElementById('intro-page-2');
 const introPage3        = document.getElementById('intro-page-3');
 const introDots         = document.querySelectorAll('.intro-dot');
-const introColCards     = document.querySelectorAll('.intro-col-card');
 
 // Persistent Top Bar
 const modeWhiteboardBtn = document.getElementById('mode-whiteboard-btn');
@@ -2645,146 +2644,10 @@ if (heroCardTools) {
   });
 }
 
-if (navLinkWhiteboard) {
-  navLinkWhiteboard.addEventListener('click', () => {
-    introPage2?.scrollIntoView({ behavior: 'smooth' });
-    const card = document.querySelector('.intro-col-card[data-card="whiteboard"]');
-    if (card) {
-      document.querySelectorAll('.intro-col-card').forEach(c => c.classList.remove('active-revealed'));
-      card.classList.add('active-revealed');
-    }
-  });
-}
-
-if (navLinkWatchParty) {
-  navLinkWatchParty.addEventListener('click', () => {
-    introPage2?.scrollIntoView({ behavior: 'smooth' });
-    const card = document.querySelector('.intro-col-card[data-card="watchparty"]');
-    if (card) {
-      document.querySelectorAll('.intro-col-card').forEach(c => c.classList.remove('active-revealed'));
-      card.classList.add('active-revealed');
-    }
-  });
-}
-
-if (navLinkVideoCall) {
-  navLinkVideoCall.addEventListener('click', () => {
-    (introPage3 || introPage2)?.scrollIntoView({ behavior: 'smooth' });
-    const card = document.querySelector('.intro-col-card[data-card="videocall"]');
-    if (card) {
-      document.querySelectorAll('.intro-col-card').forEach(c => c.classList.remove('active-revealed'));
-      card.classList.add('active-revealed');
-    }
-  });
-}
-
-// GSAP + ScrollTrigger animations & interactive micro-interactions for feature pages
-function initIntroGsapAnimations() {
-  if (typeof window.gsap === 'undefined') return;
-  const gsapLib = window.gsap;
-  const stPlugin = window.ScrollTrigger;
-
-  if (stPlugin) {
-    gsapLib.registerPlugin(stPlugin);
-    if (introScreen) {
-      stPlugin.defaults({ scroller: introScreen });
-    }
-  }
-
-  // Scroll-triggered reveal per feature page (#intro-page-2, #intro-page-3)
-  document.querySelectorAll('.intro-page-tools').forEach((section) => {
-    const heading = section.querySelector('.intro-page2-heading');
-    const cards = section.querySelectorAll('.intro-col-card');
-    const footer = section.querySelector('.intro-page2-footer');
-
-    if (heading && stPlugin) {
-      gsapLib.from(heading, {
-        y: 20,
-        opacity: 0,
-        duration: 0.85,
-        ease: 'power2.out',
-        clearProps: 'transform,opacity',
-        scrollTrigger: {
-          trigger: section,
-          start: 'top 84%',
-          once: true,
-        },
-      });
-    }
-
-    if (cards.length && stPlugin) {
-      gsapLib.from(cards, {
-        y: 24,
-        scale: 0.96,
-        opacity: 0,
-        duration: 0.9,
-        stagger: 0.14,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity',
-        scrollTrigger: {
-          trigger: section,
-          start: 'top 78%',
-          once: true,
-        },
-      });
-    }
-
-    if (footer && stPlugin) {
-      gsapLib.from(footer, {
-        y: 16,
-        opacity: 0,
-        duration: 0.75,
-        delay: 0.15,
-        ease: 'power2.out',
-        clearProps: 'transform,opacity',
-        scrollTrigger: {
-          trigger: section,
-          start: 'top 68%',
-          once: true,
-        },
-      });
-    }
-  });
-
-  // Subtle, refined hover pop-out on feature cards (pointer devices)
-  const canHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  if (canHover) {
-    document.querySelectorAll('.intro-col-card').forEach((card) => {
-      card.addEventListener('mouseenter', () => {
-        gsapLib.to(card, {
-          y: -4,
-          scale: 1.01,
-          duration: 0.35,
-          ease: 'power2.out',
-          overwrite: 'auto',
-        });
-      });
-
-      card.addEventListener('mouseleave', () => {
-        gsapLib.to(card, {
-          y: 0,
-          scale: 1,
-          duration: 0.4,
-          ease: 'power2.out',
-          overwrite: 'auto',
-        });
-      });
-    });
-  }
-
-  // Subtle hover micro-animation on Continue to Sign In button
-  document.querySelectorAll('.intro-launch-btn').forEach((btn) => {
-    const arrow = btn.querySelector('.intro-btn-arrow');
-    btn.addEventListener('mouseenter', () => {
-      if (arrow) gsapLib.to(arrow, { x: 4, duration: 0.25, ease: 'power2.out' });
-    });
-    btn.addEventListener('mouseleave', () => {
-      if (arrow) gsapLib.to(arrow, { x: 0, duration: 0.25, ease: 'power2.out' });
-    });
-  });
-}
-
-initIntroGsapAnimations();
+// Landing section navigation lives in landing.js (window.lpGoTo)
+[[navLinkWhiteboard, 'whiteboard'], [navLinkWatchParty, 'watchparty'], [navLinkVideoCall, 'videocall']].forEach(([el, key]) => {
+  if (el) el.addEventListener('click', () => window.lpGoTo && window.lpGoTo(key));
+});
 
 if (navLinkJoin) {
   navLinkJoin.addEventListener('click', showSignIn);
@@ -2983,7 +2846,14 @@ if (menuLinkOverview) {
 if (menuLinkTools) {
   menuLinkTools.addEventListener('click', () => {
     cineticMenuOverlay?.classList.add('hidden');
-    introPage2?.scrollIntoView({ behavior: 'smooth' });
+    introPage3?.scrollIntoView({ behavior: 'smooth' });
+  });
+}
+const menuLinkBoard = document.getElementById('menu-link-board');
+if (menuLinkBoard) {
+  menuLinkBoard.addEventListener('click', () => {
+    cineticMenuOverlay?.classList.add('hidden');
+    window.lpGoTo && window.lpGoTo('whiteboard');
   });
 }
 if (menuLinkLaunch) {
@@ -3018,7 +2888,7 @@ function applyTheme(theme) {
   });
 
   if (menuThemeText) {
-    menuThemeText.textContent = isLight ? 'SWITCH TO DARK MODE' : 'SWITCH TO LIGHT MODE';
+    menuThemeText.textContent = isLight ? 'Switch to dark mode' : 'Switch to light mode';
   }
 
   // Adjust whiteboard default pen stroke color to match theme contrast
@@ -3106,33 +2976,6 @@ if (introScreen) {
     });
   }, { passive: true });
 }
-
-// Keyboard on Intro Screen: pressing Enter proceeds to sign in
-if (introScreen) {
-  introScreen.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && document.activeElement !== introExploreBtn && document.activeElement !== introBackToPage1Btn && !document.activeElement?.classList?.contains('cinetic-menu-link')) {
-      showSignIn();
-    }
-  });
-}
-
-// Interactive tap / click on cards for mobile & desktop
-introColCards.forEach(card => {
-  card.addEventListener('click', () => {
-    const isAlreadyActive = card.classList.contains('active-revealed');
-    introColCards.forEach(c => c.classList.remove('active-revealed'));
-    if (!isAlreadyActive) {
-      card.classList.add('active-revealed');
-    }
-  });
-
-  card.addEventListener('keydown', e => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      card.click();
-    }
-  });
-});
 
 // ─── Status ────────────────────────────────────────────────────────────────────
 function setStatus(cls, text) {
