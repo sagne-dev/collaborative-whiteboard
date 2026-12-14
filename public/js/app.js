@@ -2852,22 +2852,13 @@ function setStatus(cls, text) {
 }
 
 // ─── Real-Time WebRTC Voice & Video (Cross-Network STUN + TURN) ──────────────
+// The room server hands out the relay (TURN) settings; without a relay, calls
+// only connect when both networks allow a direct link (often the same Wi-Fi).
 const RTC_CONFIG = {
   iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
     { urls: 'stun:stun.cloudflare.com:3478' },
-    { urls: 'stun:stun.relay.metered.ca:80' },
-    {
-      urls: [
-        'turn:openrelay.metered.ca:80',
-        'turn:openrelay.metered.ca:443',
-        'turn:openrelay.metered.ca:443?transport=tcp',
-        'turns:openrelay.metered.ca:443?transport=tcp',
-      ],
-      username: 'openrelayproject',
-      credential: 'openrelayproject',
-    },
   ],
   iceCandidatePoolSize: 4,
   bundlePolicy: 'max-bundle',
@@ -2875,28 +2866,48 @@ const RTC_CONFIG = {
 };
 
 let _iceFetchPromise = null;
-function refreshIceServers() {
-  if (_iceFetchPromise) return _iceFetchPromise;
+let _iceFetchedAt = 0;
+const ICE_REFRESH_MS = 6 * 3600 * 1000; // relay passwords expire, so fetch fresh ones now and then
+
+function refreshIceServers(force = false) {
+  if (_iceFetchPromise && !force && Date.now() - _iceFetchedAt < ICE_REFRESH_MS) return _iceFetchPromise;
   const apiBase = (window.WS_BACKEND_URL || '').replace(/^ws(s?):\/\//i, 'http$1://').replace(/\/$/, '');
   const endpoint = apiBase ? `${apiBase}/api/ice-servers` : '/api/ice-servers';
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timer = controller ? setTimeout(() => controller.abort(), 1800) : null;
+  // Generous timeout: the free server can take a while to wake up
+  const timer = controller ? setTimeout(() => controller.abort(), 15000) : null;
 
-  _iceFetchPromise = fetch(endpoint, controller ? { signal: controller.signal } : {})
+  _iceFetchedAt = Date.now();
+  _iceFetchPromise = fetch(endpoint, controller ? { signal: controller.signal, cache: 'no-store' } : {})
     .then(r => (r.ok ? r.json() : null))
     .then(data => {
       if (data && Array.isArray(data.iceServers) && data.iceServers.length > 0) {
         RTC_CONFIG.iceServers = data.iceServers;
+        if (!data.hasTurn) console.warn('[call] No relay (TURN) server is set up, so calls may only connect on the same network.');
+        applyIceServersToOpenCalls();
       }
     })
-    .catch(() => {})
+    .catch(() => { _iceFetchedAt = 0; })
     .finally(() => {
       if (timer) clearTimeout(timer);
     });
   return _iceFetchPromise;
 }
 
-// Pre-fetch dynamic TURN credentials immediately without blocking UI
+// Calls started before the relay settings arrived pick them up and retry
+function applyIceServersToOpenCalls() {
+  if (typeof state === 'undefined' || !state.voiceConnections) return;
+  for (const [, conn] of state.voiceConnections) {
+    const pc = conn && (conn.pc || conn);
+    if (!pc || typeof pc.setConfiguration !== 'function' || pc.connectionState === 'closed') continue;
+    try {
+      pc.setConfiguration({ ...pc.getConfiguration(), iceServers: RTC_CONFIG.iceServers });
+      if (pc.connectionState !== 'connected') pc.restartIce();
+    } catch (e) {}
+  }
+}
+
+// Fetch the relay settings right away without blocking the page
 refreshIceServers();
 
 // ─── Opus Audio & Lip-Sync Optimization ───────────────────────────────────────
@@ -2969,6 +2980,7 @@ function updateVoiceUI(status, text) {
 }
 
 async function initVoiceChat() {
+  refreshIceServers(); // make sure the relay passwords are fresh before calling
   if (!state.voiceSupported) {
     console.warn('WebRTC or getUserMedia not supported in this browser.');
     updateVoiceUI('muted', 'Voice Unsupported');

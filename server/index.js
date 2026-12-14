@@ -764,31 +764,75 @@ function handleHttpRequest(req, res) {
 
   // ─── Dynamic ICE / TURN Server Provisioning (Cross-Network WebRTC) ─────────
   if (req.url === '/api/ice-servers' && req.method === 'GET') {
+    // STUN alone only connects people whose networks allow a direct link
+    // (often the same Wi-Fi). Calls between different networks need a TURN
+    // relay, configured with one of the env options below. (The old free
+    // OpenRelay service has shut down, so it is no longer listed here.)
     const defaultIceServers = [
       { urls: 'stun:stun.l.google.com:19302' },
       { urls: 'stun:stun1.l.google.com:19302' },
       { urls: 'stun:stun.cloudflare.com:3478' },
-      { urls: 'stun:stun.relay.metered.ca:80' },
-      {
-        urls: [
-          'turn:openrelay.metered.ca:80',
-          'turn:openrelay.metered.ca:443',
-          'turn:openrelay.metered.ca:443?transport=tcp',
-          'turns:openrelay.metered.ca:443?transport=tcp',
-        ],
-        username: 'openrelayproject',
-        credential: 'openrelayproject',
-      },
     ];
+
+    const hasTurnServer = (servers) => servers.some((srv) =>
+      [].concat(srv.urls || srv.url || []).some((u) => /^turns?:/i.test(u)));
 
     const sendIceJson = (servers, source = 'default') => {
       res.writeHead(200, {
         'Content-Type': 'application/json',
         'Access-Control-Allow-Origin': '*',
-        'Cache-Control': 'public, max-age=300',
+        'Cache-Control': 'private, max-age=300',
       });
-      res.end(JSON.stringify({ iceServers: servers, hasTurn: true, source }));
+      res.end(JSON.stringify({ iceServers: servers, hasTurn: hasTurnServer(servers), source }));
     };
+
+    // 0. Cloudflare TURN (free tier): short-lived credentials, cached for 6 hours
+    const cfKeyId = process.env.CLOUDFLARE_TURN_KEY_ID;
+    const cfToken = process.env.CLOUDFLARE_TURN_API_TOKEN;
+    if (cfKeyId && cfToken) {
+      if (global._cfIceCache && (Date.now() - global._cfIceCache.ts) < 6 * 3600 * 1000) {
+        return sendIceJson(global._cfIceCache.servers, 'cloudflare-cache');
+      }
+      const body = JSON.stringify({ ttl: 86400 });
+      const cfReq = https.request({
+        method  : 'POST',
+        host    : 'rtc.live.cloudflare.com',
+        path    : `/v1/turn/keys/${encodeURIComponent(cfKeyId)}/credentials/generate-ice-servers`,
+        headers : {
+          Authorization   : `Bearer ${cfToken}`,
+          'Content-Type'  : 'application/json',
+          'Content-Length': Buffer.byteLength(body),
+        },
+        timeout : 4000,
+      }, (cfRes) => {
+        let data = '';
+        cfRes.on('data', (chunk) => data += chunk);
+        cfRes.on('end', () => {
+          try {
+            const parsed = JSON.parse(data);
+            let list = parsed.iceServers;
+            if (list && !Array.isArray(list)) list = [list];
+            if (Array.isArray(list) && list.length) {
+              // Browsers block port 53, so drop those URLs (as Cloudflare recommends)
+              const servers = list.map((srv) => ({
+                ...srv,
+                urls: [].concat(srv.urls || []).filter((u) => !/:53(\?|$)/.test(u)),
+              })).filter((srv) => srv.urls.length);
+              global._cfIceCache = { ts: Date.now(), servers };
+              return sendIceJson(servers, 'cloudflare');
+            }
+            console.warn('[ice] Cloudflare TURN returned no servers:', cfRes.statusCode, data.slice(0, 200));
+          } catch (e) {
+            console.warn('[ice] Cloudflare TURN response could not be read:', e.message);
+          }
+          sendIceJson(defaultIceServers, 'stun-only');
+        });
+      });
+      cfReq.on('error', (e) => { console.warn('[ice] Cloudflare TURN error:', e.message); sendIceJson(defaultIceServers, 'stun-only'); });
+      cfReq.on('timeout', () => { cfReq.destroy(); });
+      cfReq.end(body);
+      return;
+    }
 
     // 1. Custom JSON list via env
     if (process.env.ICE_SERVERS_JSON) {
@@ -807,7 +851,7 @@ function handleHttpRequest(req, res) {
         username: process.env.TURN_USERNAME,
         credential: process.env.TURN_CREDENTIAL,
       };
-      return sendIceJson([...defaultIceServers.slice(0, 3), customTurn], 'env-turn');
+      return sendIceJson([...defaultIceServers, customTurn], 'env-turn');
     }
 
     // 3. Metered.ca dynamic TURN credentials (cached 10 mins)
@@ -828,15 +872,15 @@ function handleHttpRequest(req, res) {
               return sendIceJson(list, 'metered');
             }
           } catch (e) {}
-          sendIceJson(defaultIceServers, 'openrelay-fallback');
+          sendIceJson(defaultIceServers, 'stun-only');
         });
       });
-      mReq.on('error', () => sendIceJson(defaultIceServers, 'openrelay-fallback'));
-      mReq.on('timeout', () => { mReq.destroy(); sendIceJson(defaultIceServers, 'openrelay-fallback'); });
+      mReq.on('error', () => sendIceJson(defaultIceServers, 'stun-only'));
+      mReq.on('timeout', () => { mReq.destroy(); sendIceJson(defaultIceServers, 'stun-only'); });
       return;
     }
 
-    return sendIceJson(defaultIceServers, 'openrelay');
+    return sendIceJson(defaultIceServers, 'stun-only');
   }
 
   // ─── Daily.co Route 1 SFU Room Provisioning Endpoint ────────────────────────
@@ -1969,6 +2013,13 @@ function randomColor() {
     const lanIps = getLanIps();
     console.log(`\n==================================================================`);
     console.log(`✅ Collaborative Whiteboard & Video Call Server Online!`);
+    if (!((process.env.CLOUDFLARE_TURN_KEY_ID && process.env.CLOUDFLARE_TURN_API_TOKEN) ||
+          (process.env.METERED_API_KEY && process.env.METERED_DOMAIN) ||
+          (process.env.TURN_URL && process.env.TURN_USERNAME && process.env.TURN_CREDENTIAL) ||
+          process.env.ICE_SERVERS_JSON)) {
+      console.warn('⚠️  No TURN relay configured: video calls may only connect on the same network.');
+      console.warn('   Set CLOUDFLARE_TURN_KEY_ID and CLOUDFLARE_TURN_API_TOKEN (free) to fix this.');
+    }
     console.log(`💻 Desktop / Laptop:`);
     console.log(`   HTTP:   http://localhost:${PORT}`);
     if (httpsServer) console.log(`   HTTPS:  https://localhost:${HTTPS_PORT}`);
