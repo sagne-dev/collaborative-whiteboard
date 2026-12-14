@@ -9711,7 +9711,6 @@ body.light-theme .ai-math-tools-hint {
 
 /* ─── Hero text on the video ─────────────────────────────────────────────── */
 /* A soft shadow keeps white text readable on bright parts of the video */
-.intro-page-hero .nf-nav-link,
 .intro-page-hero .nf-icon-btn,
 .intro-page-hero .nf-brand-title,
 .intro-page-hero .nf-brand-descriptor {
@@ -9719,4 +9718,22 @@ body.light-theme .ai-math-tools-hint {
 }
 .intro-page-hero .nf-icon-btn svg {
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+}
+
+/* ─── Hero nav links: black, so they stand out on the bright video ───────── */
+.intro-page-hero .nf-nav-link,
+.intro-page-hero .nf-nav-link.highlight,
+body.light-theme .intro-page-hero .nf-nav-link,
+[data-theme="light"] .intro-page-hero .nf-nav-link {
+  color: #0a0a0a !important;
+  font-weight: 600;
+  /* a soft light halo keeps them readable over dark hair or branches */
+  text-shadow: 0 0 6px rgba(255, 255, 255, 0.75), 0 0 2px rgba(255, 255, 255, 0.9);
+}
+.intro-page-hero .nf-nav-link.highlight { font-weight: 700; }
+.intro-page-hero .nf-nav-link::after { background: #0a0a0a; }
+.intro-page-hero .nf-nav-link:focus-visible {
+  outline: 2px solid #0a0a0a;
+  outline-offset: 3px;
+  border-radius: 4px;
 }
