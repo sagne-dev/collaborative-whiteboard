@@ -4299,8 +4299,7 @@ kbd {
   object-position: center center;
   z-index: 1;
   pointer-events: none;
-  filter: brightness(0.92) contrast(1.05);
-  will-change: opacity, transform;
+  will-change: opacity;
   border: none;
   margin: 0;
   padding: 0;
@@ -4313,7 +4312,8 @@ kbd {
   z-index: 2;
 }
 
-/* Subtle dark gradient overlay & vignette for supreme text contrast */
+/* No darkening: the video shows at its natural brightness. Text stays
+   readable with its own soft shadow instead (see "Hero text on the video"). */
 .hero-video-overlay {
   position: absolute;
   inset: 0;
@@ -4328,9 +4328,7 @@ kbd {
   border: none;
   margin: 0;
   padding: 0;
-  background: 
-    linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.1) 30%, rgba(0, 0, 0, 0.25) 60%, rgba(0, 0, 0, 0.78) 100%),
-    radial-gradient(circle at center, transparent 35%, rgba(0, 0, 0, 0.45) 100%);
+  background: none;
 }
 
 /* ── Top Navigation Bar (The North Face Style) ── */
@@ -9710,3 +9708,15 @@ body.light-theme .ai-math-tools-hint {
 .pwa-sheet-close:focus-visible { outline: 2px solid #4465e9; outline-offset: 3px; }
 @keyframes pwa-sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .pwa-sheet-card { animation: none; } }
+
+/* ─── Hero text on the video ─────────────────────────────────────────────── */
+/* A soft shadow keeps white text readable on bright parts of the video */
+.intro-page-hero .nf-nav-link,
+.intro-page-hero .nf-icon-btn,
+.intro-page-hero .nf-brand-title,
+.intro-page-hero .nf-brand-descriptor {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6), 0 2px 16px rgba(0, 0, 0, 0.4);
+}
+.intro-page-hero .nf-icon-btn svg {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+}
