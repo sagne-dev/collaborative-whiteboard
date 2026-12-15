@@ -887,7 +887,7 @@ function handleHttpRequest(req, res) {
       try { models = await listGroqModels(key); } catch (err) { models = 'could not list: ' + String(err.message || '').slice(0, 120); }
       const using = await pickGroqModel(key, model);
       try {
-        await queryGroqChat({ apiKey: key, model: using, messages: [{ role: 'user', content: 'Reply with: ok' }], maxTokens: 8 });
+        await queryGroqChat({ apiKey: key, model: using, messages: [{ role: 'user', content: 'Reply with: ok' }], maxTokens: 256 });
         reply({ ok: true, using, message: 'Groq accepted the key and answered', availableModels: models });
       } catch (err) {
         noteAiIssue('groq', err);
