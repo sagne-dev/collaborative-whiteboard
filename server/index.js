@@ -778,19 +778,27 @@ function handleHttpRequest(req, res) {
     const hasTurnServer = (servers) => servers.some((srv) =>
       [].concat(srv.urls || srv.url || []).some((u) => /^turns?:/i.test(u)));
 
-    const sendIceJson = (servers, source = 'default') => {
+    // relayIssue explains (without revealing any key) why no relay could be set up
+    const sendIceJson = (servers, source = 'default', relayIssue = null) => {
       res.writeHead(200, {
         'Content-Type': 'application/json',
         'Access-Control-Allow-Origin': '*',
         'Cache-Control': 'private, max-age=300',
       });
-      res.end(JSON.stringify({ iceServers: servers, hasTurn: hasTurnServer(servers), source }));
+      const payload = { iceServers: servers, hasTurn: hasTurnServer(servers), source };
+      if (relayIssue) payload.relayIssue = relayIssue;
+      res.end(JSON.stringify(payload));
     };
 
+    // Pasted keys often carry stray spaces, line breaks or quotes
+    const cleanEnv = (v) => String(v || '').trim().replace(/^["']+|["']+$/g, '').trim();
+
     // 0. Cloudflare TURN (free tier): short-lived credentials, cached for 6 hours
-    const cfKeyId = process.env.CLOUDFLARE_TURN_KEY_ID;
-    const cfToken = process.env.CLOUDFLARE_TURN_API_TOKEN;
+    const cfKeyId = cleanEnv(process.env.CLOUDFLARE_TURN_KEY_ID);
+    const cfToken = cleanEnv(process.env.CLOUDFLARE_TURN_API_TOKEN);
     if (cfKeyId && cfToken) {
+      const keyIdShape = /^[a-f0-9]{32}$/i.test(cfKeyId) ? 'ok' : `unexpected (${cfKeyId.length} characters; a TURN key ID is 32 letters/numbers)`;
+      const tokenShape = /\s/.test(cfToken) ? 'contains spaces' : `${cfToken.length} characters`;
       if (global._cfIceCache && (Date.now() - global._cfIceCache.ts) < 6 * 3600 * 1000) {
         return sendIceJson(global._cfIceCache.servers, 'cloudflare-cache');
       }
@@ -823,13 +831,22 @@ function handleHttpRequest(req, res) {
               return sendIceJson(servers, 'cloudflare');
             }
             console.warn('[ice] Cloudflare TURN returned no servers:', cfRes.statusCode, data.slice(0, 200));
+            const cfMsg = (parsed && (parsed.error || (parsed.errors && parsed.errors[0] && parsed.errors[0].message))) || 'no details';
+            return sendIceJson(defaultIceServers, 'stun-only', {
+              provider: 'cloudflare', status: cfRes.statusCode, message: String(cfMsg).slice(0, 160), keyId: keyIdShape, token: tokenShape,
+            });
           } catch (e) {
             console.warn('[ice] Cloudflare TURN response could not be read:', e.message);
+            return sendIceJson(defaultIceServers, 'stun-only', {
+              provider: 'cloudflare', status: cfRes.statusCode, message: 'unreadable reply: ' + data.slice(0, 120), keyId: keyIdShape, token: tokenShape,
+            });
           }
-          sendIceJson(defaultIceServers, 'stun-only');
         });
       });
-      cfReq.on('error', (e) => { console.warn('[ice] Cloudflare TURN error:', e.message); sendIceJson(defaultIceServers, 'stun-only'); });
+      cfReq.on('error', (e) => {
+        console.warn('[ice] Cloudflare TURN error:', e.message);
+        sendIceJson(defaultIceServers, 'stun-only', { provider: 'cloudflare', message: 'could not reach Cloudflare: ' + e.message, keyId: keyIdShape, token: tokenShape });
+      });
       cfReq.on('timeout', () => { cfReq.destroy(); });
       cfReq.end(body);
       return;
@@ -881,7 +898,7 @@ function handleHttpRequest(req, res) {
       return;
     }
 
-    return sendIceJson(defaultIceServers, 'stun-only');
+    return sendIceJson(defaultIceServers, 'stun-only', { message: 'no relay keys are set on the server' });
   }
 
   // ─── Daily.co Route 1 SFU Room Provisioning Endpoint ────────────────────────
