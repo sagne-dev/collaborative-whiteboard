@@ -497,13 +497,37 @@ function generateIntelligentResponse(prompt, mode) {
 }
 
 // ─── Real AI Provider Helpers ──────────────────────────────────────────────
-function queryGroqChat({ apiKey, model, messages }) {
+// Pasted keys often carry stray spaces, line breaks or quotes
+function cleanEnvValue(v) {
+  return String(v || '').trim().replace(/^["']+|["']+$/g, '').trim();
+}
+
+// Why the last real AI attempt failed (never includes the key), shown by /api/ai/status
+const lastAiIssue = { groq: null, free: null };
+function noteAiIssue(provider, err) {
+  lastAiIssue[provider] = {
+    status: err && err.status,
+    message: String((err && err.message) || err || 'unknown error').slice(0, 200),
+    at: new Date().toISOString(),
+  };
+}
+
+function describeGroqKey(key) {
+  if (!key) return 'missing';
+  if (!/^gsk_/.test(key)) return `unexpected (${key.length} characters; Groq keys start with "gsk_")`;
+  if (/\s/.test(key)) return 'contains spaces or line breaks';
+  return `ok (${key.length} characters)`;
+}
+
+const GROQ_BACKUP_MODEL = 'llama-3.1-8b-instant';
+
+function queryGroqChat({ apiKey, model, messages, maxTokens = 2048 }) {
   const chosenModel = model || 'llama-3.3-70b-versatile';
   const postData = JSON.stringify({
     model: chosenModel,
     messages,
     temperature: 0.7,
-    max_tokens: 2048,
+    max_tokens: maxTokens,
   });
 
   return new Promise((resolve, reject) => {
@@ -590,8 +614,7 @@ function runAiGeneration({ messages = [], prompt = '', model = 'llama-3.3-70b-ve
     const userPrompt = prompt || (messages.length ? messages[messages.length - 1].content : '');
     const cleanModel = (model || 'llama-3.3-70b-versatile').toLowerCase();
     const cleanMode = (mode || 'chat').toLowerCase();
-    const groqKey = apiKey || process.env.GROQ_API_KEY;
-    const geminiKey = apiKey || process.env.GEMINI_API_KEY;
+    const groqKey = cleanEnvValue(apiKey) || cleanEnvValue(process.env.GROQ_API_KEY);
 
     const systemInstruction = cleanMode === 'task'
       ? 'You are an expert AI Workspace Productivity Agent for CollabSpace. Provide structured, actionable task breakdowns, checklist items, milestones, and step-by-step whiteboard recommendations. Format with clean Markdown, checkboxes [ ], clear headers, and concise bullet points.'
@@ -629,12 +652,22 @@ function runAiGeneration({ messages = [], prompt = '', model = 'llama-3.3-70b-ve
         formattedMessages.push({ role: 'user', content: userPrompt });
       }
 
-      const preferredModel = (cleanModel.includes('llama') || cleanModel.includes('groq')) ? cleanModel : (process.env.GROQ_MODEL || 'llama-3.3-70b-versatile');
+      const preferredModel = (cleanModel.includes('llama') || cleanModel.includes('groq')) ? cleanModel : (cleanEnvValue(process.env.GROQ_MODEL) || 'llama-3.3-70b-versatile');
       queryGroqChat({ apiKey: groqKey, model: preferredModel, messages: formattedMessages })
         .then(res => finish(res))
         .catch(err => {
-          console.warn('Groq query error, trying fallback:', err.message);
-          queryPollinations();
+          noteAiIssue('groq', err);
+          console.warn(`Groq query error (${preferredModel}):`, err.message);
+          // A wrong key won't work with any model; anything else (busy model,
+          // retired model, rate limit) gets one try on the smaller backup model.
+          if (err.status === 401 || preferredModel === GROQ_BACKUP_MODEL) return queryPollinations();
+          queryGroqChat({ apiKey: groqKey, model: GROQ_BACKUP_MODEL, messages: formattedMessages })
+            .then(res => finish(res))
+            .catch(err2 => {
+              noteAiIssue('groq', err2);
+              console.warn(`Groq backup model error (${GROQ_BACKUP_MODEL}):`, err2.message);
+              queryPollinations();
+            });
         });
       return;
     }
@@ -655,7 +688,9 @@ function runAiGeneration({ messages = [], prompt = '', model = 'llama-3.3-70b-ve
 
       queryFreePollinationsChat({ messages: pollMessages })
         .then(res => finish(res))
-        .catch(() => {
+        .catch((err) => {
+          noteAiIssue('free', err);
+          console.warn('Free AI provider error:', err && err.message);
           deliverFallback();
         });
     }
@@ -764,6 +799,29 @@ function handleHttpRequest(req, res) {
   }
 
   // ─── Dynamic ICE / TURN Server Provisioning (Cross-Network WebRTC) ─────────
+  // AI health check: is a key set, does Groq accept it right now, and why did
+  // the last real attempt fail. Never reveals the key itself.
+  if (req.url.split('?')[0] === '/api/ai/status' && req.method === 'GET') {
+    const key = cleanEnvValue(process.env.GROQ_API_KEY);
+    const model = cleanEnvValue(process.env.GROQ_MODEL) || 'llama-3.3-70b-versatile';
+    const reply = (live) => {
+      res.writeHead(200, {
+        'Content-Type': 'application/json',
+        'Access-Control-Allow-Origin': '*',
+        'Cache-Control': 'no-store',
+      });
+      res.end(JSON.stringify({ groqKey: describeGroqKey(key), model, live, lastIssue: lastAiIssue }));
+    };
+    if (!key) return reply({ ok: false, message: 'GROQ_API_KEY is not set on the server' });
+    queryGroqChat({ apiKey: key, model, messages: [{ role: 'user', content: 'Reply with: ok' }], maxTokens: 3 })
+      .then(() => reply({ ok: true, message: 'Groq accepted the key and answered' }))
+      .catch((err) => {
+        noteAiIssue('groq', err);
+        reply({ ok: false, status: err.status, message: String(err.message || '').slice(0, 200) });
+      });
+    return;
+  }
+
   if (req.url === '/api/ice-servers' && req.method === 'GET') {
     // STUN alone only connects people whose networks allow a direct link
     // (often the same Wi-Fi). Calls between different networks need a TURN
