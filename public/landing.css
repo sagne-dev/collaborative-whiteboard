@@ -1266,3 +1266,23 @@ body.light-theme #join-screen .join-invite { color: var(--m-blue); background: r
     animation: none !important;
   }
 }
+
+/* Join screen: photo on the right, filling the panel edge to edge */
+#join-screen .join-preview.join-photo {
+  position: relative;
+  padding: 0;
+  background: #18181b;
+}
+#join-screen .join-photo picture {
+  position: absolute;
+  inset: 0;
+}
+#join-screen .join-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#join-screen .join-photo img {
+  object-fit: cover;
+  object-position: 50% 62%; /* keeps the faces and the high five in view */
+}
