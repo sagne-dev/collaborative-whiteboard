@@ -44,6 +44,7 @@
     deferredPrompt = null;
     refreshButtons();
     closeSheet();
+    window.csTrack && window.csTrack('app-installed');
   });
 
   // ── iPhone instructions ───────────────────────────────────────────────────
@@ -147,10 +148,14 @@
       const prompt = deferredPrompt;
       deferredPrompt = null;
       prompt.prompt();
-      try { await prompt.userChoice; } catch {}
+      try {
+        const choice = await prompt.userChoice;
+        window.csTrack && window.csTrack(choice && choice.outcome === 'accepted' ? 'install-accepted' : 'install-dismissed');
+      } catch {}
       refreshButtons();
       return;
     }
+    window.csTrack && window.csTrack('install-steps-shown');
     openSheet();
   }
 
@@ -159,6 +164,7 @@
     if (!btn) return;
     e.preventDefault();
     document.getElementById('ws-menu')?.classList.add('hidden');
+    window.csTrack && window.csTrack('install-clicked');
     install();
   });
 

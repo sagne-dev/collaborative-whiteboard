@@ -277,6 +277,7 @@ function updateZoomChatButton(isOpen) {
 function setMode(newMode) {
   if (state.currentMode === newMode) return;
   state.currentMode = newMode;
+  window.csTrackOnce && window.csTrackOnce('used-' + newMode);
 
   modeWhiteboardBtn.classList.toggle('active', newMode === 'whiteboard');
   modeWatchPartyBtn.classList.toggle('active', newMode === 'watchparty');
@@ -526,6 +527,7 @@ function handleMessage(msg) {
 
     // ── Room Init ──
     case 'init': {
+      window.csTrackOnce && window.csTrackOnce('room-joined');
       state.userId    = msg.userId;
       state.userColor = msg.color;
       state.color     = msg.color;
@@ -3783,6 +3785,7 @@ function renderZoomGrid() {
 
 // ─── Start / Join Video Call ──────────────────────────────────────────────────
 async function joinRoomCall(targetUserId = null, peerName = null, peerColor = null, isCaller = false) {
+  window.csTrackOnce && window.csTrackOnce('video-call-joined');
   state.isCallActive = true;
   if (state.currentMode !== 'videocall') {
     setMode('videocall');

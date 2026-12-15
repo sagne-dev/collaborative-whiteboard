@@ -751,6 +751,7 @@
     if (state.isGenerating) return;
 
     const attachedToSend = state.attachedFile ? { ...state.attachedFile } : null;
+    window.csTrackOnce && window.csTrackOnce('ai-asked');
 
     // Clear input & attachments immediately for responsive feel
     if (el.promptInput) {
