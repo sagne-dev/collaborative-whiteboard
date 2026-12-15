@@ -18,6 +18,33 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta http-equiv="Permissions-Policy" content="camera=*, microphone=*, display-capture=*" />
+  <!-- Opening wordmark animation (styles inline so it shows before anything else loads) -->
+  <style id="splash-style">
+    #splash {
+      position: fixed; inset: 0; z-index: 2147483000;
+      display: grid; place-items: center;
+      background: #0a0a0a; color: #ececec;
+      overflow: hidden; cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      /* safety net: never block the page, even if the script below fails */
+      animation: splash-failsafe 0.4s ease 6.5s forwards;
+    }
+    #splash.is-done { pointer-events: none; }
+    #splash .splash-stage { perspective: 900px; }
+    #splash .splash-word {
+      display: flex; align-items: baseline;
+      font-family: 'Syne', 'Space Grotesk', system-ui, sans-serif;
+      font-weight: 800; letter-spacing: -0.035em; line-height: 1;
+      font-size: clamp(1.8rem, 8.6vw, 6.5rem); /* the full word is ~9.7em wide, so it always fits */
+      white-space: nowrap; opacity: 0;
+      transform-origin: 50% 60%; will-change: transform;
+    }
+    #splash .splash-lead, #splash .splash-rest { display: inline-block; will-change: transform, clip-path, opacity; }
+    #splash .splash-rest { transform-origin: 0% 70%; }
+    @keyframes splash-failsafe { to { opacity: 0; visibility: hidden; } }
+    html.splash-skip #splash { display: none; }
+  </style>
+  <script>try{if(sessionStorage.getItem('cs_intro_seen'))document.documentElement.classList.add('splash-skip')}catch(e){}</script>
   <title>CollabSpace — Collaborative Workspace</title>
   <!-- Installable app -->
   <link rel="manifest" href="/manifest.webmanifest" />
@@ -39,6 +66,13 @@
   <script src="https://www.youtube.com/iframe_api"></script>
 </head>
 <body>
+  <!-- Opening wordmark animation: "co" draws in, grows, then "llabSpace" swings in and settles -->
+  <div id="splash" aria-hidden="true">
+    <div class="splash-stage">
+      <div class="splash-word"><span class="splash-lead">co</span><span class="splash-rest">llabSpace</span></div>
+    </div>
+  </div>
+  <script src="js/splash.js"></script>
 
   <!-- Mobile / LAN Insecure Context Warning & One-Tap HTTPS Upgrade -->
   <aside id="https-mobile-notice" class="https-mobile-notice hidden" aria-live="polite">
