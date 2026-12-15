@@ -521,6 +521,65 @@ function describeGroqKey(key) {
 
 const GROQ_BACKUP_MODEL = 'llama-3.1-8b-instant';
 
+// Groq retires models over time, so ask which chat models this key can use
+// and pick the best one we know, instead of trusting a hard-coded name.
+const GROQ_PREFERRED_MODELS = [
+  'llama-3.3-70b-versatile',
+  'openai/gpt-oss-120b',
+  'meta-llama/llama-4-maverick-17b-128e-instruct',
+  'moonshotai/kimi-k2-instruct',
+  'qwen/qwen3-32b',
+  'meta-llama/llama-4-scout-17b-16e-instruct',
+  'openai/gpt-oss-20b',
+  'llama-3.1-8b-instant',
+];
+const NOT_CHAT_MODEL = /whisper|tts|guard|playai|orpheus|prompt-guard|safeguard|compound|distil|embed/i;
+let groqModelCache = { key: '', at: 0, models: [] };
+
+function listGroqModels(apiKey) {
+  if (groqModelCache.key === apiKey && Date.now() - groqModelCache.at < 6 * 3600 * 1000 && groqModelCache.models.length) {
+    return Promise.resolve(groqModelCache.models);
+  }
+  return new Promise((resolve, reject) => {
+    const req = https.request('https://api.groq.com/openai/v1/models', {
+      method: 'GET',
+      headers: { 'Authorization': `Bearer ${apiKey}`, 'User-Agent': 'CollabSpace-AI/1.0' },
+    }, (res) => {
+      let b = '';
+      res.on('data', (c) => b += c);
+      res.on('end', () => {
+        try {
+          const parsed = JSON.parse(b);
+          if (res.statusCode >= 200 && res.statusCode < 300 && Array.isArray(parsed.data)) {
+            const models = parsed.data
+              .filter((m) => m && m.id && m.active !== false && !NOT_CHAT_MODEL.test(m.id))
+              .map((m) => m.id);
+            groqModelCache = { key: apiKey, at: Date.now(), models };
+            return resolve(models);
+          }
+          reject({ message: parsed.error?.message || `Groq model list returned HTTP ${res.statusCode}`, status: res.statusCode });
+        } catch (e) {
+          reject({ message: `Unreadable Groq model list (HTTP ${res.statusCode})`, status: res.statusCode });
+        }
+      });
+    });
+    req.on('error', (err) => reject({ message: `Network error listing Groq models: ${err.message}`, status: 502 }));
+    req.setTimeout(10000, () => { req.destroy(); reject({ message: 'Groq model list timed out', status: 504 }); });
+    req.end();
+  });
+}
+
+// Best model for this key: the one asked for if available, else our preference order.
+async function pickGroqModel(apiKey, wanted) {
+  try {
+    const models = await listGroqModels(apiKey);
+    if (wanted && models.includes(wanted)) return wanted;
+    return GROQ_PREFERRED_MODELS.find((m) => models.includes(m)) || models[0] || wanted;
+  } catch {
+    return wanted;
+  }
+}
+
 function queryGroqChat({ apiKey, model, messages, maxTokens = 2048 }) {
   const chosenModel = model || 'llama-3.3-70b-versatile';
   const postData = JSON.stringify({
@@ -652,23 +711,33 @@ function runAiGeneration({ messages = [], prompt = '', model = 'llama-3.3-70b-ve
         formattedMessages.push({ role: 'user', content: userPrompt });
       }
 
-      const preferredModel = (cleanModel.includes('llama') || cleanModel.includes('groq')) ? cleanModel : (cleanEnvValue(process.env.GROQ_MODEL) || 'llama-3.3-70b-versatile');
-      queryGroqChat({ apiKey: groqKey, model: preferredModel, messages: formattedMessages })
-        .then(res => finish(res))
-        .catch(err => {
+      const wantedModel = (cleanModel.includes('llama') || cleanModel.includes('groq')) ? cleanModel : (cleanEnvValue(process.env.GROQ_MODEL) || 'llama-3.3-70b-versatile');
+      (async () => {
+        const firstModel = await pickGroqModel(groqKey, wantedModel);
+        try {
+          return finish(await queryGroqChat({ apiKey: groqKey, model: firstModel, messages: formattedMessages }));
+        } catch (err) {
           noteAiIssue('groq', err);
-          console.warn(`Groq query error (${preferredModel}):`, err.message);
-          // A wrong key won't work with any model; anything else (busy model,
-          // retired model, rate limit) gets one try on the smaller backup model.
-          if (err.status === 401 || preferredModel === GROQ_BACKUP_MODEL) return queryPollinations();
-          queryGroqChat({ apiKey: groqKey, model: GROQ_BACKUP_MODEL, messages: formattedMessages })
-            .then(res => finish(res))
-            .catch(err2 => {
-              noteAiIssue('groq', err2);
-              console.warn(`Groq backup model error (${GROQ_BACKUP_MODEL}):`, err2.message);
-              queryPollinations();
-            });
-        });
+          console.warn(`Groq query error (${firstModel}):`, err.message);
+          // A wrong key won't work with any model; anything else (busy or
+          // retired model, rate limit) gets one try on another model.
+          if (err.status === 401) return queryPollinations();
+          groqModelCache.at = 0; // refresh the list in case models changed
+          let models = [];
+          try { models = await listGroqModels(groqKey); } catch {}
+          const nextModel = GROQ_PREFERRED_MODELS.find((m) => m !== firstModel && models.includes(m))
+            || models.find((m) => m !== firstModel)
+            || (firstModel !== GROQ_BACKUP_MODEL ? GROQ_BACKUP_MODEL : null);
+          if (!nextModel) return queryPollinations();
+          try {
+            return finish(await queryGroqChat({ apiKey: groqKey, model: nextModel, messages: formattedMessages }));
+          } catch (err2) {
+            noteAiIssue('groq', err2);
+            console.warn(`Groq second model error (${nextModel}):`, err2.message);
+            queryPollinations();
+          }
+        }
+      })();
       return;
     }
 
@@ -813,12 +882,18 @@ function handleHttpRequest(req, res) {
       res.end(JSON.stringify({ groqKey: describeGroqKey(key), model, live, lastIssue: lastAiIssue }));
     };
     if (!key) return reply({ ok: false, message: 'GROQ_API_KEY is not set on the server' });
-    queryGroqChat({ apiKey: key, model, messages: [{ role: 'user', content: 'Reply with: ok' }], maxTokens: 3 })
-      .then(() => reply({ ok: true, message: 'Groq accepted the key and answered' }))
-      .catch((err) => {
+    (async () => {
+      let models = null;
+      try { models = await listGroqModels(key); } catch (err) { models = 'could not list: ' + String(err.message || '').slice(0, 120); }
+      const using = await pickGroqModel(key, model);
+      try {
+        await queryGroqChat({ apiKey: key, model: using, messages: [{ role: 'user', content: 'Reply with: ok' }], maxTokens: 8 });
+        reply({ ok: true, using, message: 'Groq accepted the key and answered', availableModels: models });
+      } catch (err) {
         noteAiIssue('groq', err);
-        reply({ ok: false, status: err.status, message: String(err.message || '').slice(0, 200) });
-      });
+        reply({ ok: false, using, status: err.status, message: String(err.message || '').slice(0, 200), availableModels: models });
+      }
+    })();
     return;
   }
 
