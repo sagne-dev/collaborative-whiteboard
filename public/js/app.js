@@ -329,14 +329,13 @@ function setMode(newMode) {
     if (window._aiWorkspaceOnOpen) window._aiWorkspaceOnOpen();
   }
 
-  // Route remote audio: In 'videocall' mode, the tile's <video> plays audio for native lip-sync.
-  // In whiteboard / watchparty / aiworkspace mode, background audioEl plays audio for voice chat.
+  // Each person's voice always plays from their one hidden audio player, in
+  // every mode. (Playing it from the video tile as well doubled the voice,
+  // which sounded like an echo and confused echo cancellation.)
   for (const [, conn] of state.voiceConnections) {
     if (conn.audioEl) {
-      conn.audioEl.muted = (newMode === 'videocall');
-      if (newMode !== 'videocall') {
-        conn.audioEl.play().catch(() => {});
-      }
+      conn.audioEl.muted = false;
+      if (conn.audioEl.paused && conn.audioEl.srcObject) conn.audioEl.play().catch(() => {});
     }
   }
 }
@@ -2912,6 +2911,16 @@ function applyIceServersToOpenCalls() {
 // Fetch the relay settings right away without blocking the page
 refreshIceServers();
 
+// ─── Microphone processing ───────────────────────────────────────────────────
+// The browser's echo canceller, noise filter and level control, in mono (what
+// Opus sends for voice anyway). Used by every microphone request.
+const MIC_CONSTRAINTS = {
+  echoCancellation: true,
+  noiseSuppression: true,
+  autoGainControl: true,
+  channelCount: 1,
+};
+
 // ─── Opus Audio & Lip-Sync Optimization ───────────────────────────────────────
 function optimizeSdpForAudioSync(sdp) {
   if (!sdp) return sdp;
@@ -3029,7 +3038,10 @@ function setupAudioActivityMeter(stream) {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
-    state.audioContext = new AudioCtx();
+    if (state.audioContext && state.audioContext.close) {
+      state.audioContext.close().catch(() => {});
+    }
+    state.audioContext = new AudioCtx({ latencyHint: 'interactive' });
     const source = state.audioContext.createMediaStreamSource(stream);
     state.analyserNode = state.audioContext.createAnalyser();
     state.analyserNode.fftSize = 64;
@@ -3175,11 +3187,7 @@ async function ensureMediaForCall(withVideo = true) {
     let combinedStream = null;
     try {
       combinedStream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
+        audio: MIC_CONSTRAINTS,
         video: {
           facingMode: state.currentFacingMode || 'user',
           width: { ideal: 1280 },
@@ -3190,13 +3198,13 @@ async function ensureMediaForCall(withVideo = true) {
     } catch (e1) {
       try {
         combinedStream = await navigator.mediaDevices.getUserMedia({
-          audio: true,
+          audio: MIC_CONSTRAINTS,
           video: { facingMode: state.currentFacingMode || 'user' },
         });
       } catch (e2) {
         try {
           combinedStream = await navigator.mediaDevices.getUserMedia({
-            audio: true,
+            audio: MIC_CONSTRAINTS,
             video: true,
           });
         } catch (e3) {
@@ -3238,11 +3246,7 @@ async function ensureMediaForCall(withVideo = true) {
     let audioStream = null;
     try {
       audioStream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
+        audio: MIC_CONSTRAINTS,
         video: false,
       });
     } catch (err1) {
@@ -3741,35 +3745,19 @@ function renderZoomGrid() {
         }
       }
     } else {
-      // Remote participant:
-      // In Video Call mode, remote video plays stream directly with sound unmuted for native A/V lip-sync
-      videoEl.muted = false;
-      videoEl.volume = 1.0;
-
-      const conn = state.voiceConnections.get(item.id);
-      if (conn && conn.audioEl) {
-        conn.audioEl.muted = (state.currentMode === 'videocall');
-      }
+      // Remote participant: the tile shows video only and stays muted. Their
+      // voice plays from their audio player (see pc.ontrack), so it is never
+      // heard twice and doesn't wait on the video.
+      videoEl.muted = true;
 
       if (item.track && item.track.readyState === 'live') {
         const currentTrack = videoEl.srcObject ? videoEl.srcObject.getVideoTracks()[0] : null;
         if (currentTrack !== item.track) {
-          videoEl.srcObject = item.stream || new MediaStream([item.track]);
-          videoEl.play().catch(e => {
-            console.warn('Remote video playback error:', e);
-            if (e.name === 'NotAllowedError') {
-              videoEl.muted = true;
-              videoEl.play().catch(() => {});
-              if (conn && conn.audioEl) {
-                conn.audioEl.muted = false;
-                conn.audioEl.play().catch(() => {});
-              }
-            }
-          });
+          videoEl.srcObject = new MediaStream([item.track]);
+          videoEl.play().catch(e => console.warn('Remote video playback error:', e));
         }
-      } else if (item.stream && !videoEl.srcObject) {
-        videoEl.srcObject = item.stream;
-        videoEl.play().catch(() => {});
+      } else if (videoEl.srcObject && videoEl.srcObject.getAudioTracks().length) {
+        videoEl.srcObject = null;
       }
 
       if (item.isCamOff || !item.track || item.track.readyState !== 'live') {
@@ -4128,14 +4116,18 @@ function syncTracksToPeerConnection(conn) {
   // Handle Audio
   if (audioTransceiver && audioTransceiver.sender) {
     if (audioTransceiver.sender.track !== audioTrack) {
-      audioTransceiver.sender.replaceTrack(audioTrack).catch(e => console.warn('Audio replaceTrack error:', e));
+      audioTransceiver.sender.replaceTrack(audioTrack)
+        .then(() => prioritizeVoice(audioTransceiver.sender))
+        .catch(e => console.warn('Audio replaceTrack error:', e));
+    } else {
+      prioritizeVoice(audioTransceiver.sender);
     }
     if (audioTrack && audioTransceiver.direction === 'recvonly') {
       audioTransceiver.direction = 'sendrecv';
     }
   } else if (audioTrack) {
     try {
-      conn.pc.addTrack(audioTrack, state.localStream);
+      prioritizeVoice(conn.pc.addTrack(audioTrack, state.localStream));
     } catch (e) {
       console.warn('Audio addTrack error:', e);
     }
@@ -4161,6 +4153,21 @@ function syncTracksToPeerConnection(conn) {
       console.warn('Video addTrack error:', e);
     }
   }
+}
+
+// On a busy connection, send voice ahead of video so speech isn't delayed or
+// broken up while the camera is on.
+function prioritizeVoice(sender) {
+  if (!sender || !sender.getParameters || !sender.setParameters) return;
+  try {
+    const params = sender.getParameters();
+    if (!params.encodings || params.encodings.length === 0) return; // not negotiated yet
+    const enc = params.encodings[0];
+    if (enc.priority === 'high' && enc.networkPriority === 'high') return;
+    enc.priority = 'high';
+    enc.networkPriority = 'high';
+    sender.setParameters(params).catch(() => {});
+  } catch (e) {}
 }
 
 function applyVideoBitrateCap(sender, isScreen) {
@@ -4275,10 +4282,9 @@ function getOrCreatePeerConnection(targetUserId) {
     if (event.track.kind === 'audio') {
       conn.remoteAudioStream = new MediaStream([event.track]);
       if (conn.audioEl) {
-        if (conn.audioEl.srcObject !== conn.remoteStream) {
-          conn.audioEl.srcObject = conn.remoteStream;
-        }
-        conn.audioEl.muted = (state.currentMode === 'videocall');
+        // Audio only: the player doesn't buffer to line up with video frames
+        conn.audioEl.srcObject = conn.remoteAudioStream;
+        conn.audioEl.muted = false;
         conn.audioEl.play().catch(() => {});
       }
     } else if (event.track.kind === 'video') {
@@ -4298,6 +4304,7 @@ function getOrCreatePeerConnection(targetUserId) {
     if (iceState === 'connected' || iceState === 'completed') {
       clearTimeout(iceDisconnectTimer);
       iceDisconnectTimer = null;
+      pc.getSenders().forEach((snd) => { if (snd.track && snd.track.kind === 'audio') prioritizeVoice(snd); });
     } else if (iceState === 'disconnected') {
       clearTimeout(iceDisconnectTimer);
       iceDisconnectTimer = setTimeout(() => {
