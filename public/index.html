@@ -1289,9 +1289,8 @@
   <script src="js/board.js"></script>
   <script src="js/ai-workspace.js"></script>
   <!-- AI Feature CDN Libraries -->
-  <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/mathjs@13/lib/browser/math.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <!-- Graphing, maths and OCR libraries load in the background from js/ai-features.js,
+       so a slow library server can never hold up the page. -->
   <script type="importmap">
   {
     "imports": {

@@ -17,6 +17,36 @@
 
 import * as THREE from 'three';
 
+// ─── Background libraries ─────────────────────────────────────────────────────
+// Graphing (Plotly), maths (math.js) and OCR (Tesseract) are only needed by a few
+// tools, so they load after the page is ready instead of blocking it. The tools
+// already wait for them (math shows "loading…", graphs retry, OCR awaits below).
+const BACKGROUND_LIBS = {
+  Plotly: 'https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.27.0/plotly.min.js',
+  math: 'https://cdn.jsdelivr.net/npm/mathjs@13/lib/browser/math.js',
+  Tesseract: 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js',
+};
+const libLoads = {};
+function loadLib(name) {
+  if (window[name]) return Promise.resolve(window[name]);
+  if (!libLoads[name]) {
+    libLoads[name] = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = BACKGROUND_LIBS[name];
+      s.async = true;
+      s.onload = () => (window[name] ? resolve(window[name]) : reject(new Error(name + ' did not load')));
+      s.onerror = () => { libLoads[name] = null; reject(new Error('Could not download ' + name)); };
+      document.head.appendChild(s);
+    });
+  }
+  return libLoads[name];
+}
+function loadBackgroundLibs() {
+  Object.keys(BACKGROUND_LIBS).forEach((name) => loadLib(name).catch((e) => console.warn('[ai-features]', e.message)));
+}
+if (document.readyState === 'complete') setTimeout(loadBackgroundLibs, 300);
+else window.addEventListener('load', () => setTimeout(loadBackgroundLibs, 300), { once: true });
+
 // ─── WebSocket & App Bridge ───────────────────────────────────────────────────
 function wsSend(obj) {
   if (window._aiWsSend) {
@@ -1038,6 +1068,7 @@ function getOcrWorker() {
     const statusText = document.getElementById('ai-math-status-text');
     if (statusText) statusText.textContent = 'Loading math OCR engine (first time only)…';
     tesseractWorkerPromise = (async () => {
+      const Tesseract = await loadLib('Tesseract');
       const worker = await Tesseract.createWorker('eng', 1, {
         logger: (m) => {
           const el = document.getElementById('ai-math-status-text');

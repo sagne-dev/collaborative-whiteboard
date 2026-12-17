@@ -7,10 +7,10 @@
 (function () {
   'use strict';
 
+  // Register right away (not on 'load', which can wait on slow images and
+  // videos): Chrome needs it in place before it offers a proper app install.
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js').catch((err) => console.warn('[app] Offline support unavailable:', err));
-    });
+    navigator.serviceWorker.register('/sw.js').catch((err) => console.warn('[app] Offline support unavailable:', err));
   }
 
   const isStandalone = () =>
