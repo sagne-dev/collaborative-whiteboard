@@ -45,6 +45,8 @@
     html.splash-skip #splash { display: none; }
   </style>
   <script>try{if(sessionStorage.getItem('cs_intro_seen'))document.documentElement.classList.add('splash-skip')}catch(e){}</script>
+  <!-- Catch the browser's "can install" offer as early as possible; js/pwa.js uses it for the Install app button -->
+  <script>window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__installPrompt=e;});</script>
   <title>CollabSpace — Collaborative Workspace</title>
   <!-- Installable app -->
   <link rel="manifest" href="/manifest.webmanifest" />
